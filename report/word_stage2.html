@@ -1,0 +1,250 @@
+<html>
+<head>
+<meta charset="utf-8">
+<title>Stage 2 of the Proposed Controller – SOC-Aware Sugeno Fuzzy Scheduler</title>
+<style>
+  body { font-family: Calibri, Arial, sans-serif; font-size: 11pt; color: #1b1f24; }
+  h1 { font-family: Calibri, Arial, sans-serif; font-size: 18pt; color: #1f4e79; margin: 0 0 4pt 0; }
+  h2 { font-family: Calibri, Arial, sans-serif; font-size: 14pt; color: #1f4e79; margin: 14pt 0 6pt 0; border-bottom: 1px solid #1f4e79; }
+  h3 { font-family: Calibri, Arial, sans-serif; font-size: 12pt; color: #1b1f24; margin: 10pt 0 4pt 0; }
+  p { margin: 0 0 6pt 0; }
+  li { margin-bottom: 3pt; }
+  td, th { font-family: Calibri, Arial, sans-serif; font-size: 9.5pt; vertical-align: top; }
+  th { background: #eef3f8; text-align: left; }
+  .cap { font-size: 9pt; color: #5a6270; font-style: italic; text-align: center; margin: 2pt 0 10pt 0; }
+  .eq { font-family: "Cambria Math", Cambria, serif; font-size: 10.5pt; background: #eef3f8; padding: 4pt; margin: 4pt 0 8pt 0; }
+  .sub { font-size: 11pt; color: #5a6270; }
+  .code { font-family: Consolas, "Courier New", monospace; font-size: 8.5pt; }
+</style>
+</head>
+<body>
+
+<h1>Stage 2 of the Proposed Controller: the SOC-Aware Sugeno Fuzzy Scheduler</h1>
+<p class="sub">What it is, why it is needed, how it works step by step, and what it achieves – B.Tech project, November 2026</p>
+
+<table border="1" cellspacing="0" cellpadding="6" width="100%" style="border-collapse:collapse; border:1px solid #9fc3a9; background:#eef7f0">
+<tr><td style="font-size:10.5pt; background:#eef7f0">
+<b>In one paragraph.</b> Stage 2 is the slow “supervisor” of the proposed two-stage virtual inertia controller. Every 0.1 s it looks at two things – how full the battery is (state of charge, SOC) and how disturbed the grid frequency is – and, using a simple <b>Sugeno fuzzy system</b>, smoothly sets four quantities: how strongly the battery may <b>discharge</b> (α<sub>dis</sub>) and <b>charge</b> (α<sub>ch</sub>), how fast the battery’s steady power is <b>handed over</b> to the thermal generator (k<sub>h</sub>), and a small <b>recovery power</b> (P<sub>rec</sub>) that slowly brings the SOC back towards 50 %. Its job is to make sure the battery never runs empty or full, which the base paper’s controller cannot guarantee. It has <b>2 inputs, 4 outputs, 8 tuned parameters and 9 fixed settings</b>.
+</td></tr></table>
+
+<h2>1. Background: why a stage 2 is needed</h2>
+<h3>1.1 The system in plain words</h3>
+<p>The project studies an <b>islanded microgrid</b>: a small power system that is not connected to the national grid. It contains a thermal (diesel/gas) generator, a wind farm, a solar farm, residential and industrial loads, and a battery connected through an inverter. The grid’s <b>frequency</b> (50 Hz) shows the balance between generation and consumption: if consumption suddenly rises the frequency drops, and if generation rises it climbs. Large deviations can trip protection and black out the microgrid.</p>
+<p>Wind and solar connect through electronics and have no spinning mass, so the microgrid has little natural <b>inertia</b> and its frequency moves quickly. A battery with a fast inverter can imitate that missing inertia – this is called <b>virtual inertia (VI)</b>. The controller that decides, moment by moment, how much power the battery should push or absorb is the <b>VI controller</b>.</p>
+<h3>1.2 What the base paper’s controller does wrong</h3>
+<p>The base paper (Sajadinia, <i>Journal of Energy Storage</i> 84, 2024) designs an excellent fast VI controller (EO-FOPI and the fuzzy self-tuned OSTIT2F-FOPI), but treats the battery as a <b>bottomless power source</b>. It never tracks how much energy is left. This hides a serious problem:</p>
+<ol>
+  <li>After a load increase, its controller makes the battery cover the extra load <b>and keep covering it for ever</b>. The thermal generator, which should take over steady load, never does – the VI controller’s integral action is far stronger than the generator’s slow secondary control (K<sub>S</sub> = 0.05).</li>
+  <li>A real 1 MWh battery drains (or fills) in a few minutes this way.</li>
+  <li>At 5 % or 95 % SOC the battery management system (BMS) disconnects the battery to protect it.</li>
+  <li>The virtual inertia disappears at once and the frequency deviation becomes about <b>100 times larger</b> (−0.16 Hz when the battery started at 7 %, +0.20 Hz when it started at 93 %).</li>
+</ol>
+<p>The paper only simulated 50–100 s, so it never saw this. <b>Stage 2 was designed to solve exactly this problem.</b></p>
+<h3>1.3 The two-stage idea</h3>
+<p>The proposed controller splits the work between two stages that run at very different speeds:</p>
+<table border="1" cellspacing="0" cellpadding="4" width="100%" style="border-collapse:collapse; border:1px solid #c9ced6">
+<tr><th width="18%"></th><th width="41%">Stage 1 – the “reflex”</th><th width="41%">Stage 2 – the “supervisor” (this report)</th></tr>
+<tr><td>Speed</td><td>every simulation step (0.5 ms)</td><td>every 0.1 s, outputs smoothed over 2–30 s</td></tr>
+<tr><td>Looks at</td><td>frequency deviation Δf</td><td>battery SOC and the average size of Δf</td></tr>
+<tr><td>Job</td><td>push/absorb battery power instantly to damp every frequency bump (FOPI controller + virtual rotor, same structure as the paper)</td><td>protect the battery: decide how much stage 1 may use it, give steady load back to the thermal generator, and keep the SOC near 50 %</td></tr>
+<tr><td>Method</td><td>fractional-order PI controller, fixed EO-tuned gains</td><td>zero-order Sugeno fuzzy scheduler</td></tr>
+</table>
+<p><b>Analogy.</b> Think of a car: the thermal generator is the big engine (strong but slow), the battery is a turbo boost (instant but with a small tank), stage 1 is the driver’s reflexes, and stage 2 is the co-driver who keeps an eye on the fuel gauge and tells the driver how hard to use the turbo, when to let the engine take over, and when to top the tank up.</p>
+
+<h2>2. Where stage 2 sits in the controller</h2>
+<p align="center"><img src="figures/diag_proposed.png" width="620"></p>
+<p class="cap">Figure 1. The complete two-stage controller. Stage 2 (top, yellow) receives the SOC from the battery model and the averaged |Δf|, and sends α<sub>dis</sub>/α<sub>ch</sub> to stage 1, k<sub>h</sub> to the thermal unit’s secondary control, and P<sub>rec</sub> to the battery power command.</p>
+<p>Stage 2 influences the system through three paths:</p>
+<ul>
+  <li><b>Gain scaling (α<sub>dis</sub>, α<sub>ch</sub>)</b> multiplies the output of stage 1 – by α<sub>dis</sub> when stage 1 wants the battery to discharge, by α<sub>ch</sub> when it wants it to charge.</li>
+  <li><b>Handover (k<sub>h</sub>)</b> enters the thermal generator’s secondary control: dΔP<sub>C</sub>/dt = −K<sub>S</sub>·β·Δf + <b>k<sub>h</sub>·(ΔP<sub>VI</sub> − P<sub>rec</sub>)</b>. The added term tells the generator how much steady power the battery is currently supplying, so the generator gradually takes it over and the battery returns to zero output. (The base paper corresponds to k<sub>h</sub> = 0.)</li>
+  <li><b>SOC recovery (P<sub>rec</sub>)</b> is added to the battery power command (through the same ESS lag 1/(1 + sT<sub>INV</sub>)). It is subtracted in the handover term so that the generator does not cancel the recovery.</li>
+</ul>
+
+<h2>3. How stage 2 works, step by step</h2>
+<p align="center"><img src="figures/diag_stage2_flow.png" width="620"></p>
+<p class="cap">Figure 2. Internal flow of stage 2. All four steps are repeated every 0.1 s.</p>
+
+<h3>Step 0 – Measure the two inputs</h3>
+<ul>
+  <li><b>SOC</b> – battery state of charge from the BMS (0 = empty, 1 = full). In the simulation it is computed from the battery power: dSOC/dt = −P<sub>e</sub>/E, where P<sub>e</sub> includes the 95 % efficiency.</li>
+  <li><b>f̄</b> – the size of the frequency deviation, |Δf|, averaged with a 1 s low-pass filter. Averaging stops stage 2 from reacting to every tiny spike.</li>
+</ul>
+
+<h3>Step 1 – Fuzzification (turn numbers into degrees of membership)</h3>
+<p>Instead of hard thresholds (“if SOC &lt; 0.3 then …”), each input belongs <i>partly</i> to overlapping categories, each with a degree between 0 and 1.</p>
+<p><b>SOC → Low / Mid / High</b> (breakpoints s<sub>1</sub> = 0.277, s<sub>2</sub> = 0.328, mirrored at the top):</p>
+<p class="eq">μ<sub>L</sub> = clip[(s<sub>2</sub> − SOC)/(s<sub>2</sub> − s<sub>1</sub>)],   μ<sub>H</sub> = clip[(SOC − (1 − s<sub>2</sub>))/(s<sub>2</sub> − s<sub>1</sub>)],   μ<sub>M</sub> = max(1 − μ<sub>L</sub> − μ<sub>H</sub>, 0)</p>
+<p align="center"><img src="figures/diag_soc_membership.png" width="560"></p>
+<p class="cap">Figure 3. SOC membership functions with the final tuned breakpoints, and the outputs in each region.</p>
+<p><b>f̄ → Small (calm) / Large (emergency)</b> (breakpoints 0.005 Hz and 0.05 Hz):</p>
+<p class="eq">n<sub>L</sub> = clip[(f̄ − f<sub>small</sub>)/(f<sub>big</sub> − f<sub>small</sub>)],   n<sub>S</sub> = 1 − n<sub>L</sub></p>
+<p align="center"><img src="figures/diag_freq_membership.png" width="500"></p>
+<p class="cap">Figure 4. Frequency membership functions. Below 0.005 Hz the grid is fully “calm”; above 0.05 Hz it is fully an “emergency”.</p>
+<p>(clip[·] limits a value to the range 0…1.) Example: SOC = 0.30 lies between s<sub>1</sub> and s<sub>2</sub>, so it is <b>55 % Low and 45 % Mid</b>.</p>
+
+<h3>Step 2 – The rule base</h3>
+<p>Each rule gives a <b>plain number</b> for each output – this is what makes it a <i>Sugeno</i> (rather than a Mamdani) fuzzy system:</p>
+<table border="1" cellspacing="0" cellpadding="4" width="100%" style="border-collapse:collapse; border:1px solid #c9ced6">
+<tr><th width="12%">If SOC is …</th><th width="22%">discharge scaling α<sub>dis</sub></th><th width="15%">charge scaling α<sub>ch</sub></th><th width="15%">handover gain k<sub>h</sub></th><th width="36%">meaning</th></tr>
+<tr><td><b>Low</b></td><td>“weak” = a<sub>min</sub> if calm, a<sub>em</sub> if emergency</td><td>a<sub>hi</sub> (boost)</td><td>k<sub>h,max</sub> (fast)</td><td>save the little energy left, refill quickly, let the generator take over</td></tr>
+<tr><td><b>Mid</b></td><td>1</td><td>1</td><td>k<sub>h,min</sub> (slow)</td><td>battery healthy: normal operation, battery helps for longer</td></tr>
+<tr><td><b>High</b></td><td>a<sub>hi</sub> (boost)</td><td>“weak” = a<sub>min</sub> / a<sub>em</sub></td><td>k<sub>h,max</sub> (fast)</td><td>mirror image of Low</td></tr>
+</table>
+<p>A separate rule handles recovery: <b>if the SOC is outside 0.4–0.6 and the frequency is calm, push the SOC back towards 0.5</b> (charge when too empty, discharge when too full).</p>
+
+<h3>Step 3 – Weighted average (the Sugeno output)</h3>
+<p>Each output is the membership-weighted average of the rule values:</p>
+<p class="eq">weak = n<sub>S</sub>·a<sub>min</sub> + n<sub>L</sub>·a<sub>em</sub><br>
+α<sub>dis</sub>* = μ<sub>L</sub>·weak + μ<sub>M</sub>·1 + μ<sub>H</sub>·a<sub>hi</sub><br>
+α<sub>ch</sub>* = μ<sub>H</sub>·weak + μ<sub>M</sub>·1 + μ<sub>L</sub>·a<sub>hi</sub><br>
+k<sub>h</sub>* = k<sub>h,min</sub> + (k<sub>h,max</sub> − k<sub>h,min</sub>)·(1 − μ<sub>M</sub>)<br>
+P<sub>rec</sub>* = clip<sub>±0.03</sub>[ K<sub>r</sub>·dz(SOC − 0.5, 0.1) ] · n<sub>S</sub></p>
+<p>dz(x, 0.1) is a dead zone: it is zero while |x| ≤ 0.1 and grows linearly beyond. Because the memberships always add up to 1, the outputs slide smoothly between the rule values – there are no sudden jumps.</p>
+
+<h3>Step 4 – Smoothing</h3>
+<p class="eq">x[k+1] = e<sup>−0.1/τ</sup>·x[k] + (1 − e<sup>−0.1/τ</sup>)·x*,   τ = 2 s for α<sub>dis</sub>, α<sub>ch</sub>, k<sub>h</sub>;  τ = 30 s for P<sub>rec</sub></p>
+<p>The smoothing makes stage 2 deliberately slow. This avoids interfering with stage 1’s fast action, and it is also what allows the stability proof in Section 6.</p>
+
+<h3>The resulting behaviour</h3>
+<p align="center"><img src="figures/plot_stage2_outputs.png" width="620"></p>
+<p class="cap">Figure 5. Stage-2 outputs as a function of SOC with the final tuned values (calm frequency). Left: gain scaling; middle: handover gain; right: recovery power.</p>
+
+<h2>4. Worked examples (final tuned values)</h2>
+<table border="1" cellspacing="0" cellpadding="4" width="100%" style="border-collapse:collapse; border:1px solid #c9ced6">
+<tr><th width="7%">SOC</th><th width="15%">Memberships (μ<sub>L</sub>, μ<sub>M</sub>, μ<sub>H</sub>)</th><th width="7%">α<sub>dis</sub></th><th width="7%">α<sub>ch</sub></th><th width="9%">k<sub>h</sub> (s<sup>−1</sup>)</th><th width="11%">P<sub>rec</sub> (calm)</th><th width="44%">What happens</th></tr>
+<tr><td>0.50</td><td>(0, 1, 0)</td><td>1.0</td><td>1.0</td><td>0.0135</td><td>0</td><td>Normal: stage 1 works unchanged; the generator takes over steady load very slowly (time constant ≈ 74 s), so the battery helps for a long time.</td></tr>
+<tr><td>0.30</td><td>(0.55, 0.45, 0)</td><td>1.0</td><td>1.28</td><td>0.84</td><td>−0.03 p.u.</td><td>Partly low: handover is already fairly fast (≈ 1.2 s), charging is boosted by 28 %, and the battery is recharged at 0.03 p.u. (0.6 MW) while the grid is calm.</td></tr>
+<tr><td>0.07</td><td>(1, 0, 0)</td><td>1.0</td><td>1.5</td><td>1.51</td><td>−0.03 p.u.</td><td>Nearly empty: the generator takes over within about 0.7 s, charging is boosted ×1.5, recovery recharges the battery. In simulation the SOC rose from 0.07 to 0.11 instead of hitting the 0.05 cut-off.</td></tr>
+<tr><td>0.93</td><td>(0, 0, 1)</td><td>1.5</td><td>1.0</td><td>1.51</td><td>+0.03 p.u.</td><td>Nearly full: mirror image – discharging boosted, fast handover, recovery discharges the battery (SOC 0.93 → 0.88).</td></tr>
+</table>
+<p><b>Frequency emergency.</b> If the averaged deviation becomes large (f̄ &gt; 0.05 Hz), n<sub>S</sub> → 0: the recovery power is switched off so that it never fights the frequency, and the “weak” scaling changes from a<sub>min</sub> to a<sub>em</sub>. (With the final tuning a<sub>min</sub> = a<sub>em</sub> = 1, so the weak side keeps full support.)</p>
+
+<h2>5. Variables and parameters</h2>
+<p><b>Counting:</b> 2 inputs, 5 internal membership values, 4 outputs, 8 tuned parameters and 9 fixed settings.</p>
+<p><b>Table 1. Signals</b></p>
+<table border="1" cellspacing="0" cellpadding="4" width="100%" style="border-collapse:collapse; border:1px solid #c9ced6">
+<tr><th width="12%">Type</th><th width="16%">Symbol</th><th width="52%">Meaning</th><th width="20%">Range / unit</th></tr>
+<tr><td>Input</td><td>SOC</td><td>battery state of charge</td><td>0 … 1</td></tr>
+<tr><td>Input</td><td>f̄</td><td>|Δf| averaged over ≈ 1 s</td><td>Hz</td></tr>
+<tr><td>Internal</td><td>μ<sub>L</sub>, μ<sub>M</sub>, μ<sub>H</sub></td><td>degree to which SOC is Low / Mid / High</td><td>0 … 1 (sum = 1)</td></tr>
+<tr><td>Internal</td><td>n<sub>S</sub>, n<sub>L</sub></td><td>degree to which the frequency is Small (calm) / Large (emergency)</td><td>0 … 1 (sum = 1)</td></tr>
+<tr><td>Output</td><td>α<sub>dis</sub></td><td>scaling of stage-1 power when discharging</td><td>a<sub>min</sub> … a<sub>hi</sub></td></tr>
+<tr><td>Output</td><td>α<sub>ch</sub></td><td>scaling of stage-1 power when charging</td><td>a<sub>min</sub> … a<sub>hi</sub></td></tr>
+<tr><td>Output</td><td>k<sub>h</sub></td><td>battery → generator handover gain</td><td>s<sup>−1</sup></td></tr>
+<tr><td>Output</td><td>P<sub>rec</sub></td><td>SOC-recovery power request (+ = discharge)</td><td>±0.03 p.u.</td></tr>
+</table>
+<p><b>Table 2. Tuned parameters (chosen by the Equilibrium Optimizer)</b></p>
+<table border="1" cellspacing="0" cellpadding="4" width="100%" style="border-collapse:collapse; border:1px solid #c9ced6">
+<tr><th width="12%">Parameter</th><th width="15%">Final value</th><th width="20%">Search range</th><th width="53%">Meaning</th></tr>
+<tr><td>s<sub>1</sub></td><td>0.2774</td><td>0.06 – 0.30</td><td>SOC below s<sub>1</sub> is fully “Low” (above 1 − s<sub>1</sub> fully “High”)</td></tr>
+<tr><td>s<sub>2</sub></td><td>0.3281</td><td>s<sub>1</sub> + (0.05 – 0.20)</td><td>“Low” fades out between s<sub>1</sub> and s<sub>2</sub></td></tr>
+<tr><td>a<sub>min</sub></td><td>1.0</td><td>0 – 1</td><td>weak-side scaling when the grid is calm</td></tr>
+<tr><td>a<sub>em</sub></td><td>1.0</td><td>0.2 – 1 (≥ a<sub>min</sub>)</td><td>weak-side scaling during a frequency emergency</td></tr>
+<tr><td>a<sub>hi</sub></td><td>1.5</td><td>1 – 1.5</td><td>boost on the useful side</td></tr>
+<tr><td>K<sub>r</sub></td><td>0.6531</td><td>0 – 1</td><td>SOC-recovery gain (p.u. power per unit SOC error)</td></tr>
+<tr><td>k<sub>h,min</sub></td><td>0.0135 s<sup>−1</sup></td><td>0.01 – 0.20</td><td>handover speed when SOC is healthy</td></tr>
+<tr><td>k<sub>h,max</sub></td><td>1.5135 s<sup>−1</sup></td><td>k<sub>h,min</sub> + (0 – 1.5)</td><td>handover speed near the SOC limits</td></tr>
+</table>
+<p><b>Table 3. Fixed settings (chosen by design)</b></p>
+<table border="1" cellspacing="0" cellpadding="4" width="100%" style="border-collapse:collapse; border:1px solid #c9ced6">
+<tr><th width="20%">Setting</th><th width="22%">Value</th><th width="58%">Meaning</th></tr>
+<tr><td>f<sub>small</sub>, f<sub>big</sub></td><td>0.005 Hz, 0.05 Hz</td><td>breakpoints of “calm” and “emergency”</td></tr>
+<tr><td>SOC<sub>ref</sub></td><td>0.5</td><td>SOC target of the recovery</td></tr>
+<tr><td>SOC<sub>db</sub></td><td>±0.1</td><td>dead band: no recovery while 0.4 ≤ SOC ≤ 0.6</td></tr>
+<tr><td>P<sub>rec,max</sub></td><td>0.03 p.u. (0.6 MW)</td><td>maximum recovery power</td></tr>
+<tr><td>T<sub>s2</sub></td><td>0.1 s</td><td>update period of stage 2</td></tr>
+<tr><td>τ<sub>a</sub></td><td>2 s</td><td>smoothing of α<sub>dis</sub>, α<sub>ch</sub>, k<sub>h</sub></td></tr>
+<tr><td>τ<sub>r</sub></td><td>30 s</td><td>smoothing of P<sub>rec</sub></td></tr>
+<tr><td>f̄ filter</td><td>1 s</td><td>averaging time of the frequency input</td></tr>
+</table>
+
+<h2>6. How stage 2 was designed and checked</h2>
+<h3>6.1 Tuning</h3>
+<p>The 8 parameters were found with the <b>Equilibrium Optimizer (EO)</b>, the same algorithm the base paper uses (30 candidate solutions × 50 iterations), with the already-tuned stage 1 kept fixed. Each candidate was simulated in three scenarios – a nearly empty battery (S5), a nearly full battery (S6) and the paper’s Scenario IV – and scored on:</p>
+<ul>
+  <li>frequency error (ITAE, normalised to stage 1 with a fixed handover);</li>
+  <li>battery energy throughput (a wear indicator, weight 0.2);</li>
+  <li>time spent outside the healthy SOC band 0.1–0.9 (weight 1.0);</li>
+  <li>a large penalty (5) if the battery ever reaches its BMS limit.</li>
+</ul>
+<p>The tuner chose a<sub>min</sub> = a<sub>em</sub> = 1: it found it better <i>not</i> to weaken the battery at low/high SOC and instead to protect it with fast handover, boosted refilling on the useful side and SOC recovery.</p>
+<h3>6.2 Stability</h3>
+<p>Because stage 2 changes slowly (smoothed over 2–30 s) while stage 1 reacts in milliseconds, stage 1 “sees” stage 2’s outputs as constants. This <b>time-scale separation</b> means the closed loop can be checked by freezing α and k<sub>h</sub> at every value stage 2 could produce and computing the eigenvalues of the linearised system. During tuning, any candidate was rejected unless, for all such values, every mode was stable and damped with ζ ≥ 0.10 under a 20 ms measurement lag and ζ ≥ 0.05 under a 50 ms lag. A final check over a 25 × 15 grid (α from 0.05 to 1.5, k<sub>h</sub> from 0.0135 to 1.51) confirmed the system is stable everywhere.</p>
+
+<h2>7. What stage 2 achieves</h2>
+<p>The clearest way to see stage 2’s effect is to compare the full controller (D) with the same stage 1 but no stage 2 (C, fixed slow handover) and with the base paper’s controllers (A = EO-FOPI, which behaves identically to OSTIT2F-FOPI in this model):</p>
+<table border="1" cellspacing="0" cellpadding="4" width="100%" style="border-collapse:collapse; border:1px solid #c9ced6">
+<tr><th width="22%">Scenario</th><th width="25%">Base paper (A)</th><th width="25%">Stage 1 only (C)</th><th width="28%">With stage 2 (D)</th></tr>
+<tr><td>S5: battery starts at 7 %</td><td>hits 5 % cut-off; worst dip −0.160 Hz</td><td>hits 5 % cut-off; worst dip −0.119 Hz</td><td><b>SOC 0.07 → 0.11; worst dip −0.00095 Hz</b></td></tr>
+<tr><td>S6: battery starts at 93 %</td><td>hits 95 % cut-off; worst rise +0.204 Hz</td><td>hits 95 % cut-off; worst rise +0.171 Hz</td><td><b>SOC 0.93 → 0.88; worst rise +0.00095 Hz</b></td></tr>
+<tr><td>S7: 30 min random profile</td><td>SOC drifts 0.50 → 0.69</td><td>SOC ends at 0.50</td><td>SOC ends at 0.50</td></tr>
+<tr><td>Battery throughput in S5</td><td>0.164 MWh</td><td>0.085 MWh</td><td><b>0.046 MWh (−72 % vs A)</b></td></tr>
+<tr><td>Paper scenarios I–IV</td><td colspan="3">SOC stays between 0.49 and 0.52, so stage 2 stays idle and C = D: stage 2 never harms normal operation.</td></tr>
+</table>
+<table border="0" cellspacing="0" cellpadding="0" width="100%"><tr>
+<td align="center"><img src="figures/run_validation_S5_lowSOC.png" width="300"></td>
+<td align="center"><img src="figures/run_validation_S6_highSOC.png" width="300"></td></tr></table>
+<p class="cap">Figure 6. Low-SOC (left) and high-SOC (right) tests. Top: the base paper’s controllers and stage 1 alone reach the BMS limit, causing large deviations. Middle (zoomed): the full controller with stage 2 stays below about 0.001 Hz. Bottom: the SOC with stage 2 moves back towards 50 %.</p>
+
+<h2>8. Why a Sugeno fuzzy scheduler?</h2>
+<table border="1" cellspacing="0" cellpadding="4" width="100%" style="border-collapse:collapse; border:1px solid #c9ced6">
+<tr><th width="17%">Option</th><th width="25%">How it decides</th><th width="32%">Advantages</th><th width="26%">Disadvantages</th></tr>
+<tr><td><b>Sugeno type-1 (used)</b></td><td>rules give numbers; output = membership-weighted average</td><td>a few operations every 0.1 s; smooth; easy to tune with EO; outputs easy to freeze for stability analysis; no toolbox needed (fits in a Simulink MATLAB Function block)</td><td>models uncertainty less richly than type-2; rules and breakpoints are fixed after tuning</td></tr>
+<tr><td>Mamdani type-1</td><td>rules give fuzzy sets; result must be defuzzified (e.g. centroid)</td><td>very interpretable rules</td><td>more computation; output is less smooth and harder to tune</td></tr>
+<tr><td>Interval type-2 (as in the paper’s stage)</td><td>fuzzy sets with uncertain edges; Karnik–Mendel type reduction</td><td>handles uncertainty in the rules</td><td>heavy computation every step; many more parameters</td></tr>
+<tr><td>Model predictive control (MPC)</td><td>predicts SOC and frequency over a horizon and optimises a cost under constraints</td><td>handles SOC and power limits explicitly</td><td>solves an optimisation every step; needs an accurate model; stability analysis is harder</td></tr>
+<tr><td>Simple on/off thresholds</td><td>“if SOC &lt; 0.3 then …”</td><td>trivial</td><td>abrupt switching, chattering around the threshold</td></tr>
+</table>
+
+<h2>9. Limitations and possible improvements</h2>
+<ul>
+  <li><b>The weakening part is unused.</b> With a<sub>min</sub> = a<sub>em</sub> = 1 the scheduler never reduces battery support at low/high SOC. A wider search or a cost that values energy reserve more could make it use this option.</li>
+  <li><b>Parameters at their bounds.</b> s<sub>1</sub> is close to its upper limit, k<sub>h,min</sub> close to its lower limit and k<sub>h,max</sub> at its upper limit, so better values may lie outside the searched ranges.</li>
+  <li><b>Needs an SOC measurement</b> from the BMS; an SOC estimation error would shift the breakpoints.</li>
+  <li><b>Fixed recovery rate.</b> The recovery power is capped at 0.03 p.u.; a larger cap would recover faster but take more thermal power.</li>
+  <li><b>Possible extensions:</b> an interval type-2 version tuned with EO (directly comparable to the base paper), an MPC version, and adding battery temperature or ageing as inputs.</li>
+</ul>
+
+<h2>10. Summary</h2>
+<p>Stage 2 is a small, slow fuzzy “supervisor” that watches the battery’s state of charge and the grid frequency. Using four simple rules blended by a Sugeno weighted average, it decides how strongly the battery may charge or discharge, how quickly its steady work is handed back to the thermal generator, and when to gently return the battery to 50 %. It stays idle in normal operation, so it never harms the fast frequency response of stage 1, but near empty or full it prevents the battery cut-off that makes the base paper’s controller produce frequency deviations about 100 times larger than normal. It is cheap to compute, tuned with the same optimizer as the paper, and proven stable over its entire operating range.</p>
+
+<h2>Appendix – MATLAB implementation (soc_scheduler.m)</h2>
+<table border="1" cellspacing="0" cellpadding="6" width="100%" style="border-collapse:collapse; border:1px solid #c9ced6; background:#f6f8fa">
+<tr><td class="code" style="background:#f6f8fa; font-family:Consolas, 'Courier New', monospace; font-size:8.5pt">
+function [a_dis, a_ch, kh, prec] = soc_scheduler(soc, fabs, S)<br>
+%SOC_SCHEDULER  Stage 2: zero-order Sugeno fuzzy scheduler (no toolbox needed).<br>
+%   Inputs : soc  - state of charge (0..1)<br>
+%            fabs - low-pass filtered |df| (Hz)<br>
+%   Outputs: a_dis, a_ch - scaling of stage 1 when discharging / charging<br>
+%            kh   - ESS -&gt; secondary-control handover gain (1/s)<br>
+%            prec - SOC-recovery power request (p.u., +ve = discharge)<br>
+<br>
+% --- SOC memberships: Low / Mid / High ---<br>
+w   = max(S.s2 - S.s1, 1e-6);<br>
+muL = min(max((S.s2 - soc) / w, 0), 1);<br>
+muH = min(max((soc - (1 - S.s2)) / w, 0), 1);<br>
+muM = max(1 - muL - muH, 0);<br>
+<br>
+% --- |df| memberships: Small / Large ---<br>
+nL = min(max((fabs - S.f_small) / (S.f_big - S.f_small), 0), 1);<br>
+nS = 1 - nL;<br>
+<br>
+% --- rule base (weighted average of constant rule outputs) ---<br>
+weak  = nS * S.a_min + nL * S.a_em;<br>
+a_dis = muL * weak + muM * 1 + muH * S.a_hi;<br>
+a_ch  = muH * weak + muM * 1 + muL * S.a_hi;<br>
+<br>
+% handover: slow when SOC is healthy, fast near the limits<br>
+kh = S.kh_min + (S.kh_max - S.kh_min) * (1 - muM);<br>
+<br>
+% SOC recovery: only outside the dead band and only when frequency is quiet<br>
+dev  = soc - S.soc_ref;<br>
+ex   = sign(dev) * max(abs(dev) - S.soc_db, 0);<br>
+prec = min(max(S.Kr * ex, -S.Prec_max), S.Prec_max) * nS;<br>
+end
+</td></tr></table>
+<p style="font-size:9pt; color:#5a6270">The smoothing (Step 4) is applied in sim_mg.m every T<sub>s2</sub> = 0.1 s. Final parameter values: retune_stage1_paper_range_Kd0/results_20261119_1735_stage2_retuned/stage2_result.mat.</p>
+
+</body>
+</html>

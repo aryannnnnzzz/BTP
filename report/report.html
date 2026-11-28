@@ -1,0 +1,744 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Two-Stage SOC-Aware Virtual Inertia Controller – Report</title>
+<style>
+  @page { size: A4; margin: 18mm 16mm 18mm 16mm; }
+  :root { --ink:#1b1f24; --muted:#5a6270; --rule:#c9ced6; --accent:#1f4e79; --soft:#eef3f8; --good:#1d6b3a; --bad:#9b2c2c; }
+  html { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+  body { font-family: "Segoe UI", Calibri, Arial, sans-serif; color: var(--ink); font-size: 10.4pt; line-height: 1.45; margin: 0; background: #fff; }
+  h1 { font-size: 21pt; color: var(--accent); margin: 0 0 6pt; line-height: 1.2; }
+  h2 { font-size: 14pt; color: var(--accent); border-bottom: 1.5px solid var(--accent); padding-bottom: 3pt; margin: 20pt 0 8pt; page-break-after: avoid; }
+  h3 { font-size: 11.5pt; color: var(--ink); margin: 14pt 0 5pt; page-break-after: avoid; }
+  p { margin: 0 0 7pt; text-align: justify; }
+  ul, ol { margin: 0 0 8pt 18pt; padding: 0; }
+  li { margin-bottom: 3pt; }
+  .eq { font-family: "Cambria Math", Cambria, "Times New Roman", serif; font-size: 11pt; background: var(--soft); border-left: 3px solid var(--accent); padding: 5pt 10pt; margin: 6pt 0 9pt; page-break-inside: avoid; }
+  .eq div { margin: 2pt 0; }
+  .m { font-family: "Cambria Math", Cambria, "Times New Roman", serif; font-style: italic; }
+  table { border-collapse: collapse; width: 100%; margin: 6pt 0 10pt; font-size: 9.2pt; page-break-inside: avoid; }
+  th, td { border: 1px solid var(--rule); padding: 3pt 5pt; text-align: left; vertical-align: top; }
+  th { background: var(--soft); font-weight: 600; }
+  td.n, th.n { text-align: right; font-variant-numeric: tabular-nums; white-space: nowrap; }
+  tr.hl td { background: #f3f8ef; font-weight: 600; }
+  .cap { font-size: 9pt; color: var(--muted); margin: 3pt 0 12pt; text-align: center; }
+  .tcap { font-size: 9.3pt; font-weight: 600; margin: 10pt 0 2pt; page-break-after: avoid; }
+  figure { margin: 8pt 0 4pt; page-break-inside: avoid; text-align: center; }
+  figure img { max-width: 100%; }
+  figure img.half { width: 49%; }
+  figure img.w80 { width: 80%; }
+  figure img.w70 { width: 70%; }
+  .note { border: 1px solid #d9c27a; background: #fbf6e4; padding: 6pt 9pt; margin: 8pt 0 10pt; font-size: 9.6pt; page-break-inside: avoid; }
+  .key { border: 1px solid #9fc3a9; background: #eef7f0; padding: 6pt 9pt; margin: 8pt 0 10pt; page-break-inside: avoid; }
+  .key b { color: var(--good); }
+  .good { color: var(--good); font-weight: 600; }
+  .bad { color: var(--bad); font-weight: 600; }
+  .cover { height: 245mm; display: flex; flex-direction: column; justify-content: space-between; page-break-after: always; }
+  .cover .top { margin-top: 30mm; }
+  .cover .sub { font-size: 12.5pt; color: var(--muted); margin-bottom: 18pt; }
+  .cover .meta { font-size: 10pt; color: var(--muted); }
+  .cover .box { border: 1px solid var(--rule); background: var(--soft); padding: 10pt 12pt; font-size: 10pt; }
+  .toc { page-break-after: always; }
+  .toc ol { list-style: none; margin-left: 0; }
+  .toc li { border-bottom: 1px dotted var(--rule); padding: 2pt 0; }
+  .toc ol ol { margin-left: 16pt; font-size: 9.6pt; }
+  .pb { page-break-before: always; }
+  svg text { font-family: "Segoe UI", Calibri, Arial, sans-serif; }
+  .two { display: flex; gap: 10pt; }
+  .two > div { flex: 1; }
+  code { font-family: Consolas, monospace; font-size: 9pt; background: #f2f4f7; padding: 0 2pt; }
+</style>
+</head>
+<body>
+
+<!-- ================= COVER ================= -->
+<section class="cover">
+  <div class="top">
+    <h1>Two-Stage SOC-Aware Virtual Inertia Controller for an Islanded Microgrid</h1>
+    <div class="sub">Design, results and detailed comparison with the OSTIT2F-FOPI controller of the base research paper</div>
+    <div class="box">
+      <b>Base research paper:</b> M. Sajadinia, “Optimal self-tuning interval type-2 fuzzy-fractional order proportional integral (OSTIT2F-FOPI) controller for inverter-based energy storage systems in islanded microgrids”, <i>Journal of Energy Storage</i>, vol. 84, 110791, 2024.<br><br>
+      <b>Proposed controller:</b> a two-stage virtual inertia (VI) controller. <b>Stage 1</b> is a fast fractional-order PI controller with a virtual rotor, tuned with the Equilibrium Optimizer (EO) under stability and robustness constraints. <b>Stage 2</b> is a slow fuzzy scheduler that reads the battery state of charge (SOC) and adjusts the virtual-inertia gain, hands load over to the thermal unit, and recovers the SOC.
+    </div>
+  </div>
+  <div>
+    <div class="key">
+      <b>Headline results (final controller, base paper’s gain range and FOPI structure):</b>
+      <ul style="margin-top:4pt">
+        <li>In all four scenarios of the paper (I–IV) the proposed controller has a lower maximum overshoot, maximum undershoot and IAE than the paper’s EO-FOPI benchmark (about −46 % overshoot, −46 % undershoot and −42 % IAE) and lower values than the OSTIT2F-FOPI numbers reported in the paper (−5 to −56 % overshoot, −14 to −20 % undershoot, −33 to −36 % IAE).</li>
+        <li>With a battery that starts nearly empty or nearly full, the paper’s controllers drive it to its BMS limit and the frequency then deviates by −0.16 Hz / +0.20 Hz. The proposed controller keeps SOC between 0.07 and 0.93 and the frequency deviation below 0.0015 Hz.</li>
+        <li>The proposed controller is stable over its whole scheduling range and with measurement lags up to 50 ms. It is, however, less damped than EO-FOPI when the frequency measurement lags (Section 9).</li>
+      </ul>
+    </div>
+    <div class="meta">B.Tech project report · MATLAB simulation study · November 2026</div>
+  </div>
+</section>
+
+<!-- ================= CONTENTS ================= -->
+<section class="toc">
+  <h2 style="margin-top:0">Contents</h2>
+  <ol>
+    <li>1. Introduction and scope</li>
+    <li>2. The islanded microgrid model (common to both controllers)</li>
+    <li>3. The base paper’s controllers: EO-FOPI and OSTIT2F-FOPI</li>
+    <li>4. The proposed two-stage controller
+      <ol><li>4.1 Concept · 4.2 Block diagram · 4.3 Stage 1 · 4.4 Stage 2 · 4.5 ESS and BMS model · 4.6 Secondary control with handover</li></ol></li>
+    <li>5. Variables and constants of the proposed controller</li>
+    <li>6. Design (tuning) method</li>
+    <li>7. Simulation set-up and model validation against the paper</li>
+    <li>8. Results
+      <ol><li>8.1 Paper scenarios I–IV · 8.2 SOC-stress and long-run scenarios · 8.3 Robustness · 8.4 Design studies (how much of the gain comes from what)</li></ol></li>
+    <li>9. Detailed comparison: merits and demerits</li>
+    <li>10. Limitations and future work</li>
+    <li>11. Conclusions</li>
+    <li>Appendix A. Scenario definitions · Appendix B. Metrics · Appendix C. Files and reproducibility</li>
+  </ol>
+</section>
+
+<!-- ================= 1 ================= -->
+<h2>1. Introduction and scope</h2>
+<p>Islanded microgrids with a high share of wind and solar generation have little rotational inertia, so load and generation steps cause fast, large frequency deviations. Virtual inertia (VI) control uses an inverter-based energy storage system (ESS) to emulate the inertia and damping of a synchronous machine: the ESS injects power in proportion to the rate of change and the size of the frequency deviation.</p>
+<p>The base paper proposes the <b>OSTIT2F-FOPI</b> controller: a fractional-order PI (FOPI) controller placed in the VI loop whose proportional and integral gains are tuned online by an interval type-2 fuzzy logic controller (IT2FLC), with the remaining parameters found by the Equilibrium Optimizer (EO). It is benchmarked against an EO-tuned fixed-gain FOPI (<b>EO-FOPI</b>), GA-PI, PSO-PI and traditional VI in four scenarios (I–IV).</p>
+<p>This project develops a <b>two-stage SOC-aware VI controller</b> and compares it with the paper’s controllers. Its motivation is a gap in the paper: the paper does not model the battery’s energy, so it cannot see that its controller makes the battery carry load permanently until the battery reaches its limit. The work covered here:</p>
+<ul>
+  <li>a MATLAB model of the paper’s microgrid and controllers, checked against the paper’s tables and against an independent Step-1 reproduction of the paper;</li>
+  <li>the proposed controller, tuned with the paper’s own optimizer (EO), <b>inside the paper’s gain range</b> (K<sub>P</sub>, K<sub>I</sub> ≤ 200, K<sub>VI</sub>, D<sub>VI</sub> ≤ 5) and with the paper’s FOPI structure (no derivative term), so that the comparison is like-for-like;</li>
+  <li>the paper’s four scenarios, plus SOC-stress, long-run, parameter, measurement-lag, ESS-speed and eigenvalue stability tests.</li>
+</ul>
+
+<!-- ================= 2 ================= -->
+<h2>2. The islanded microgrid model (common to both controllers)</h2>
+<p>Both controllers act on the same plant (paper Figs. 4–5, Eqs. 13–20): a thermal unit with governor, turbine, generation-rate constraint (GRC) and valve limits; primary (droop) and secondary (integral) frequency control; wind and PV units modelled as first-order lags; residential and industrial loads; and the ESS-based VI loop. The frequency deviation follows the swing equation</p>
+<div class="eq"><div>Δ<i>f</i>(s) = [ Δ<i>P</i><sub>m</sub> + Δ<i>P</i><sub>W</sub> + Δ<i>P</i><sub>PV</sub> + Δ<i>P</i><sub>VI</sub> − Δ<i>P</i><sub>L</sub> ] / (2<i>H</i>s + <i>D</i>),  Δ<i>P</i><sub>L</sub> = Δ<i>P</i><sub>Resi</sub> + Δ<i>P</i><sub>Ind</sub></div></div>
+
+<figure>
+<svg viewBox="0 0 1000 470" width="100%" xmlns="http://www.w3.org/2000/svg">
+  <defs><marker id="a1" markerWidth="10" markerHeight="8" refX="9" refY="4" orient="auto"><path d="M0,0 L10,4 L0,8 z" fill="#1b1f24"/></marker></defs>
+  <g fill="none" stroke="#1b1f24" stroke-width="1.6">
+    <!-- summing bar -->
+    <rect x="600" y="45" width="30" height="365" fill="#eef3f8"/>
+    <!-- swing -->
+    <rect x="670" y="180" width="150" height="42" fill="#fff"/>
+    <!-- inputs -->
+    <rect x="330" y="112" width="140" height="38" fill="#fff"/>
+    <rect x="330" y="172" width="140" height="38" fill="#fff"/>
+    <!-- thermal -->
+    <rect x="70" y="232" width="70" height="36" fill="#fff"/>
+    <rect x="70" y="284" width="115" height="36" fill="#fff"/>
+    <circle cx="210" cy="250" r="12" fill="#fff"/>
+    <rect x="240" y="232" width="105" height="36" fill="#fff"/>
+    <rect x="360" y="232" width="110" height="36" fill="#fff"/>
+    <rect x="485" y="232" width="95" height="36" fill="#fff"/>
+    <!-- VI -->
+    <rect x="70" y="350" width="510" height="40" fill="#fdf7e6" stroke-dasharray="6,4"/>
+    <!-- lines -->
+    <path d="M200,70 L600,70" marker-end="url(#a1)"/>
+    <path d="M250,131 L330,131" marker-end="url(#a1)"/>
+    <path d="M470,131 L600,131" marker-end="url(#a1)"/>
+    <path d="M250,191 L330,191" marker-end="url(#a1)"/>
+    <path d="M470,191 L600,191" marker-end="url(#a1)"/>
+    <path d="M630,201 L670,201" marker-end="url(#a1)"/>
+    <path d="M820,201 L975,201" marker-end="url(#a1)"/>
+    <path d="M900,201 L900,435 L40,435 L40,250 L70,250" marker-end="url(#a1)"/>
+    <path d="M40,302 L70,302" marker-end="url(#a1)"/>
+    <path d="M40,370 L70,370" marker-end="url(#a1)"/>
+    <path d="M140,250 L198,250" marker-end="url(#a1)"/>
+    <path d="M185,302 L210,302 L210,262" marker-end="url(#a1)"/>
+    <path d="M222,250 L240,250" marker-end="url(#a1)"/>
+    <path d="M345,250 L360,250" marker-end="url(#a1)"/>
+    <path d="M470,250 L485,250" marker-end="url(#a1)"/>
+    <path d="M580,250 L600,250" marker-end="url(#a1)"/>
+    <path d="M580,370 L600,370" marker-end="url(#a1)"/>
+  </g>
+  <g fill="#1b1f24">
+    <circle cx="900" cy="201" r="3.5"/><circle cx="40" cy="302" r="3.5"/><circle cx="40" cy="370" r="3.5"/>
+  </g>
+  <g font-size="13" fill="#1b1f24" text-anchor="middle">
+    <text x="615" y="38" font-weight="600">Σ</text>
+    <text x="745" y="206">1 / (2Hs + D)</text>
+    <text x="745" y="172" font-size="11" fill="#5a6270">swing equation</text>
+    <text x="400" y="136">1 / (1 + sT<tspan font-size="9" dy="3">WT</tspan>)</text>
+    <text x="400" y="196">1 / (1 + sT<tspan font-size="9" dy="3">PV</tspan>)</text>
+    <text x="105" y="255">1 / R</text>
+    <text x="127" y="307">−K<tspan font-size="9" dy="3">S</tspan><tspan dy="-3">·β / s</tspan></text>
+    <text x="292" y="255">1 / (1 + sT<tspan font-size="9" dy="3">g</tspan>)</text>
+    <text x="415" y="248" font-size="11">GRC (±0.2 p.u./s)</text>
+    <text x="415" y="262" font-size="11">valve V<tspan font-size="8" dy="3">L</tspan><tspan dy="-3">…V</tspan><tspan font-size="8" dy="3">U</tspan></text>
+    <text x="532" y="255">1 / (1 + sT<tspan font-size="9" dy="3">t</tspan>)</text>
+    <text x="325" y="375" font-size="12.5">VI controller + ESS  (base paper: Fig. 2 · proposed: Fig. 3)</text>
+  </g>
+  <g font-size="12" fill="#1b1f24">
+    <text x="205" y="64">ΔP<tspan font-size="9" dy="3">L</tspan><tspan dy="-3"> = ΔP</tspan><tspan font-size="9" dy="3">Resi</tspan><tspan dy="-3"> + ΔP</tspan><tspan font-size="9" dy="3">Ind</tspan></text>
+    <text x="585" y="64" text-anchor="end" font-weight="700">−</text>
+    <text x="252" y="125">ΔP<tspan font-size="9" dy="3">wind</tspan></text>
+    <text x="252" y="185">ΔP<tspan font-size="9" dy="3">solar</tspan></text>
+    <text x="520" y="125">ΔP<tspan font-size="9" dy="3">W</tspan></text>
+    <text x="520" y="185">ΔP<tspan font-size="9" dy="3">PV</tspan></text>
+    <text x="586" y="126" font-weight="700">+</text><text x="586" y="186" font-weight="700">+</text>
+    <text x="586" y="245" font-weight="700">+</text><text x="586" y="365" font-weight="700">+</text>
+    <text x="540" y="226">ΔP<tspan font-size="9" dy="3">m</tspan></text>
+    <text x="520" y="345">ΔP<tspan font-size="9" dy="3">VI</tspan></text>
+    <text x="925" y="194" font-weight="600">Δf</text>
+    <text x="186" y="244" font-weight="700">−</text><text x="215" y="282" font-weight="700">+</text>
+    <text x="189" y="296" font-size="11">ΔP<tspan font-size="8" dy="3">C</tspan></text>
+    <text x="350" y="228">ΔP<tspan font-size="9" dy="3">g</tspan></text>
+    <text x="48" y="428" fill="#5a6270" font-size="11">Δf feedback to primary, secondary and VI control</text>
+  </g>
+</svg>
+<div class="cap">Figure 1. Islanded microgrid model used for both controllers (after the base paper, Figs. 4–5). The dashed block is the part that differs between the base paper and the proposed controller.</div>
+</figure>
+
+<div class="tcap">Table 1. Microgrid parameters (base paper, Table 2), identical for all controllers</div>
+<table>
+<tr><th>Symbol</th><th>Meaning</th><th class="n">Value</th><th>Symbol</th><th>Meaning</th><th class="n">Value</th></tr>
+<tr><td>H</td><td>system inertia</td><td class="n">0.083 p.u.·s</td><td>GRC</td><td>generation-rate constraint</td><td class="n">0.2 p.u./s</td></tr>
+<tr><td>D</td><td>load damping</td><td class="n">0.015 p.u./Hz</td><td>V<sub>U</sub>, V<sub>L</sub></td><td>valve limits</td><td class="n">±0.3 p.u.</td></tr>
+<tr><td>R</td><td>droop constant</td><td class="n">2.4 Hz/p.u.</td><td>β</td><td>frequency bias</td><td class="n">1.0 p.u./Hz</td></tr>
+<tr><td>T<sub>g</sub></td><td>governor time constant</td><td class="n">0.1 s</td><td>K<sub>S</sub></td><td>secondary integral gain</td><td class="n">0.05</td></tr>
+<tr><td>T<sub>t</sub></td><td>turbine time constant</td><td class="n">0.4 s</td><td>T<sub>WT</sub></td><td>wind-turbine time constant</td><td class="n">1.5 s</td></tr>
+<tr><td>T<sub>INV</sub></td><td>ESS / inverter time constant</td><td class="n">10 s</td><td>T<sub>PV</sub></td><td>PV time constant</td><td class="n">1.8 s</td></tr>
+<tr><td>P<sub>max</sub>, P<sub>min</sub></td><td>ESS power limits</td><td class="n">±0.3 p.u.</td><td>ω<sub>b</sub>, ω<sub>h</sub>, N</td><td>Oustaloup band and order (fractional operators)</td><td class="n">10<sup>−3</sup>, 10<sup>3</sup> rad/s, 4</td></tr>
+</table>
+
+<!-- ================= 3 ================= -->
+<h2>3. The base paper’s controllers: EO-FOPI and OSTIT2F-FOPI</h2>
+<p>In the paper the VI loop consists of a FOPI controller acting on the frequency deviation, followed by the virtual rotor and the ESS:</p>
+<div class="eq">
+  <div><i>u</i> = ( <i>K</i><sub>P</sub> + <i>K</i><sub>I</sub> / s<sup>λ</sup> ) · <i>e</i>,   <i>e</i> = −Δ<i>f</i></div>
+  <div>Δ<i>P</i><sub>VI</sub> = sat<sub>±0.3</sub> { ( <i>K</i><sub>VI</sub> s + <i>D</i><sub>VI</sub> ) / ( 1 + s<i>T</i><sub>INV</sub> ) · <i>u</i> }</div>
+</div>
+<p><b>EO-FOPI</b> (the paper’s benchmark) uses fixed gains found by EO (paper Table 4). <b>OSTIT2F-FOPI</b> (the paper’s proposed controller) keeps K<sub>VI</sub>, D<sub>VI</sub> and λ from EO-FOPI but recomputes K<sub>P</sub> and K<sub>I</sub> at every time step with an IT2FLC whose inputs are the scaled error <i>E</i> = K<sub>E</sub>Δf and its derivative <i>DE</i> = K<sub>DE</sub>·dΔf/dt (five IT2 triangular membership functions per input, the rule tables of Table 3, product implication, Karnik–Mendel centre-of-sets type reduction and centroid defuzzification).</p>
+
+<figure>
+<svg viewBox="0 0 1040 250" width="100%" xmlns="http://www.w3.org/2000/svg">
+  <defs><marker id="a2" markerWidth="10" markerHeight="8" refX="9" refY="4" orient="auto"><path d="M0,0 L10,4 L0,8 z" fill="#1b1f24"/></marker></defs>
+  <g fill="none" stroke="#1b1f24" stroke-width="1.6">
+    <rect x="110" y="40" width="70" height="36" fill="#fff"/>
+    <rect x="110" y="88" width="105" height="36" fill="#fff"/>
+    <rect x="300" y="30" width="300" height="100" fill="#fdf7e6"/>
+    <rect x="110" y="170" width="60" height="40" fill="#fff"/>
+    <rect x="320" y="170" width="200" height="40" fill="#eef3f8"/>
+    <rect x="560" y="170" width="140" height="40" fill="#fff"/>
+    <rect x="720" y="170" width="140" height="40" fill="#fff"/>
+    <rect x="880" y="170" width="70" height="40" fill="#fff"/>
+    <path d="M20,190 L110,190" marker-end="url(#a2)"/>
+    <path d="M50,190 L50,58 L110,58" marker-end="url(#a2)"/>
+    <path d="M50,106 L110,106" marker-end="url(#a2)"/>
+    <path d="M180,58 L300,58" marker-end="url(#a2)"/>
+    <path d="M215,106 L300,106" marker-end="url(#a2)"/>
+    <path d="M170,190 L320,190" marker-end="url(#a2)"/>
+    <path d="M420,130 L420,170" marker-end="url(#a2)"/>
+    <path d="M520,190 L560,190" marker-end="url(#a2)"/>
+    <path d="M700,190 L720,190" marker-end="url(#a2)"/>
+    <path d="M860,190 L880,190" marker-end="url(#a2)"/>
+    <path d="M950,190 L1025,190" marker-end="url(#a2)"/>
+    <path d="M893,200 L905,200 L925,180 L937,180" stroke-width="1.3"/>
+  </g>
+  <g fill="#1b1f24"><circle cx="50" cy="190" r="3.5"/><circle cx="50" cy="106" r="3.5"/></g>
+  <g font-size="13" fill="#1b1f24" text-anchor="middle">
+    <text x="145" y="63">K<tspan font-size="9" dy="3">E</tspan></text>
+    <text x="162" y="111">K<tspan font-size="9" dy="3">DE</tspan><tspan dy="-3">· d/dt</tspan></text>
+    <text x="450" y="55" font-weight="600">IT2FLC self-tuner (OSTIT2F only)</text>
+    <text x="450" y="75" font-size="11">5 IT2 MFs per input · Table 3 rules · product</text>
+    <text x="450" y="91" font-size="11">Karnik–Mendel type reduction · centroid</text>
+    <text x="450" y="110" font-size="11">outputs scaled by U<tspan font-size="8" dy="3">P</tspan><tspan dy="-3">, U</tspan><tspan font-size="8" dy="3">I</tspan></text>
+    <text x="140" y="195">−1</text>
+    <text x="420" y="195">K<tspan font-size="9" dy="3">P</tspan><tspan dy="-3"> + K</tspan><tspan font-size="9" dy="3">I</tspan><tspan dy="-3"> / s</tspan><tspan font-size="9" dy="-6">λ</tspan></text>
+    <text x="630" y="195">K<tspan font-size="9" dy="3">VI</tspan><tspan dy="-3"> s + D</tspan><tspan font-size="9" dy="3">VI</tspan></text>
+    <text x="790" y="195">1 / (1 + sT<tspan font-size="9" dy="3">INV</tspan>)</text>
+    <text x="630" y="230" font-size="11" fill="#5a6270">virtual rotor</text>
+    <text x="790" y="230" font-size="11" fill="#5a6270">ESS</text>
+    <text x="915" y="230" font-size="11" fill="#5a6270">±0.3 p.u.</text>
+    <text x="420" y="230" font-size="11" fill="#5a6270">FOPI (EO-FOPI: fixed K<tspan font-size="8" dy="3">P</tspan><tspan dy="-3">, K</tspan><tspan font-size="8" dy="3">I</tspan><tspan dy="-3">)</tspan></text>
+  </g>
+  <g font-size="12" fill="#1b1f24">
+    <text x="20" y="182">Δf</text>
+    <text x="240" y="52">E</text><text x="240" y="100">DE</text>
+    <text x="230" y="184">e</text>
+    <text x="430" y="152">K<tspan font-size="9" dy="3">P</tspan><tspan dy="-3">(t), K</tspan><tspan font-size="9" dy="3">I</tspan><tspan dy="-3">(t)</tspan></text>
+    <text x="535" y="184">u</text>
+    <text x="965" y="182">ΔP<tspan font-size="9" dy="3">VI</tspan></text>
+  </g>
+</svg>
+<div class="cap">Figure 2. VI controller of the base paper (after paper Figs. 5, 7 and 9). EO-FOPI uses fixed K<sub>P</sub>, K<sub>I</sub>; OSTIT2F-FOPI adds the IT2FLC self-tuner. No battery energy, SOC or BMS limit is modelled, and the secondary control is unchanged.</div>
+</figure>
+
+<div class="tcap">Table 2. Parameters of the base paper’s controllers and how they were designed</div>
+<table>
+<tr><th>Item</th><th>EO-FOPI (paper Table 4)</th><th>OSTIT2F-FOPI (paper Table 5)</th></tr>
+<tr><td>Gains</td><td>K<sub>P</sub> = 109.195, K<sub>I</sub> = 131.124, λ = 0.7192, K<sub>VI</sub> = 4.862, D<sub>VI</sub> = 4.931</td><td>K<sub>E</sub> = 0.5327, K<sub>DE</sub> = 0.4937, U<sub>P</sub> = 153.8223, U<sub>I</sub> = 178.9173; λ, K<sub>VI</sub>, D<sub>VI</sub> as EO-FOPI</td></tr>
+<tr><td>Tuning</td><td colspan="2">EO, N = 100 particles, 200 iterations, a<sub>1</sub> = 2, a<sub>2</sub> = 1, GP = 0.5; cost = ITAE of Δf (paper Eq. 21); search range 0 ≤ K<sub>VI</sub>, D<sub>VI</sub> ≤ 5, 0 ≤ K<sub>P</sub>, K<sub>I</sub> ≤ 200 (paper Eq. 32)</td></tr>
+<tr><td>Not considered</td><td colspan="2">battery energy and SOC, BMS limits, hand-over of ESS power to the thermal unit, measurement lag, eigenvalue/stability margins</td></tr>
+</table>
+<div class="note"><b>Reproducing OSTIT2F-FOPI.</b> Implemented with the published Table 3, Table 5 and Eq. 37, the fuzzy inputs stay close to “zero” (Δf is only ~10<sup>−3</sup> Hz), so the online gains move by less than 1 % and OSTIT2F-FOPI behaves almost exactly like EO-FOPI. This happens both in this project’s MATLAB model and in the independent Step-1 reproduction. The 21–28 % improvement reported in the paper therefore cannot be reproduced from the published data, and in this report the paper’s OSTIT2F-FOPI numbers are always quoted as <i>paper-reported</i>.</div>
+
+<!-- ================= 4 ================= -->
+<h2 class="pb">4. The proposed two-stage controller</h2>
+<h3>4.1 Concept</h3>
+<p>The paper’s controller has two weaknesses that this design addresses:</p>
+<ol>
+  <li><b>The ESS carries load permanently.</b> The integral action of the FOPI inside the VI loop is much stronger than the secondary-control integrator (K<sub>S</sub> = 0.05). After a load step, the ESS keeps supplying the extra power indefinitely and the thermal unit never takes it over (in the linear model this appears as an eigenvalue at zero). With a 1 MWh battery the SOC drifts until the BMS cuts the ESS off, and the frequency then falls almost to the no-VI level.</li>
+  <li><b>Nothing reacts to SOC.</b> The controller asks the battery for the same support whether it is full or empty.</li>
+</ol>
+<p>The proposed controller separates the problem by time scale. <b>Stage 1</b> (fast, every time step) provides the inertia and damping, like the paper’s VI loop. <b>Stage 2</b> (slow, every 0.1 s, smoothed over 2–30 s) watches the SOC and the frequency and (i) scales the stage-1 output separately for charging and discharging, (ii) hands the ESS’s steady power over to the thermal unit through the secondary control, and (iii) slowly recharges or discharges the battery towards 50 % SOC, but only when the frequency is quiet. Because stage 2 is much slower than stage 1, its outputs can be treated as frozen parameters for the stability analysis.</p>
+
+<h3>4.2 Block diagram</h3>
+<figure>
+<svg viewBox="0 0 1050 520" width="100%" xmlns="http://www.w3.org/2000/svg">
+  <defs><marker id="a3" markerWidth="10" markerHeight="8" refX="9" refY="4" orient="auto"><path d="M0,0 L10,4 L0,8 z" fill="#1b1f24"/></marker></defs>
+  <!-- lane outlines -->
+  <rect x="45" y="285" width="925" height="95" fill="#f5f9fd" stroke="#1f4e79" stroke-dasharray="7,4"/>
+  <text x="55" y="300" font-size="12" fill="#1f4e79" font-weight="600">STAGE 1 – fast VI loop (every time step)</text>
+  <g fill="none" stroke="#1b1f24" stroke-width="1.6">
+    <!-- stage 2 box -->
+    <rect x="300" y="30" width="600" height="155" fill="#fdf7e6" stroke="#9a7b1c"/>
+    <!-- abs filter -->
+    <rect x="70" y="92" width="140" height="40" fill="#fff"/>
+    <!-- handover box -->
+    <rect x="40" y="205" width="255" height="52" fill="#fff" stroke-dasharray="5,3"/>
+    <!-- stage 1 blocks -->
+    <rect x="60" y="318" width="100" height="40" fill="#fff"/>
+    <rect x="178" y="318" width="45" height="40" fill="#fff"/>
+    <rect x="240" y="318" width="200" height="40" fill="#eef3f8"/>
+    <rect x="458" y="318" width="180" height="40" fill="#fff"/>
+    <rect x="655" y="318" width="115" height="40" fill="#fff"/>
+    <circle cx="800" cy="338" r="13" fill="#fff"/>
+    <rect x="830" y="318" width="125" height="40" fill="#fff"/>
+    <!-- Prec lag -->
+    <rect x="750" y="215" width="100" height="36" fill="#fff"/>
+    <!-- SOC integrator -->
+    <rect x="800" y="430" width="210" height="44" fill="#fff"/>
+    <!-- wires -->
+    <path d="M15,338 L60,338" marker-end="url(#a3)"/>
+    <path d="M30,338 L30,112 L70,112" marker-end="url(#a3)"/>
+    <path d="M210,112 L300,112" marker-end="url(#a3)"/>
+    <path d="M160,338 L178,338" marker-end="url(#a3)"/>
+    <path d="M223,338 L240,338" marker-end="url(#a3)"/>
+    <path d="M440,338 L458,338" marker-end="url(#a3)"/>
+    <path d="M638,338 L655,338" marker-end="url(#a3)"/>
+    <path d="M770,338 L787,338" marker-end="url(#a3)"/>
+    <path d="M813,338 L830,338" marker-end="url(#a3)"/>
+    <path d="M955,338 L1030,338" marker-end="url(#a3)"/>
+    <path d="M712,185 L712,318" marker-end="url(#a3)"/>
+    <path d="M800,185 L800,215" marker-end="url(#a3)"/>
+    <path d="M800,251 L800,325" marker-end="url(#a3)"/>
+    <path d="M340,185 L340,231 L295,231" marker-end="url(#a3)"/>
+    <path d="M995,338 L995,430" marker-end="url(#a3)"/>
+    <path d="M1010,452 L1035,452 L1035,90 L900,90" marker-end="url(#a3)"/>
+    <path d="M880,430 L880,358" marker-end="url(#a3)"/>
+  </g>
+  <g fill="#1b1f24"><circle cx="30" cy="338" r="3.5"/><circle cx="995" cy="338" r="3.5"/><circle cx="1035" cy="452" r="0.1"/></g>
+  <!-- stage 2 text -->
+  <g font-size="12" fill="#1b1f24">
+    <text x="315" y="50" font-size="13" font-weight="700" fill="#7a5f10">STAGE 2 – SOC-aware Sugeno fuzzy scheduler (every T<tspan font-size="9" dy="3">s2</tspan><tspan dy="-3"> = 0.1 s)</tspan></text>
+    <text x="315" y="72">Inputs: SOC and the filtered frequency magnitude f̄ = |Δf<tspan font-size="9" dy="3">meas</tspan><tspan dy="-3">| / (1 + s·1 s)</tspan></text>
+    <text x="315" y="91">Memberships: SOC → Low / Mid / High (s<tspan font-size="9" dy="3">1</tspan><tspan dy="-3">, s</tspan><tspan font-size="9" dy="3">2</tspan><tspan dy="-3">);  f̄ → Small / Large (f</tspan><tspan font-size="9" dy="3">small</tspan><tspan dy="-3">, f</tspan><tspan font-size="9" dy="3">big</tspan><tspan dy="-3">)</tspan></text>
+    <text x="315" y="110">Rules → α<tspan font-size="9" dy="3">dis</tspan><tspan dy="-3">, α</tspan><tspan font-size="9" dy="3">ch</tspan><tspan dy="-3"> (gain scaling), k</tspan><tspan font-size="9" dy="3">h</tspan><tspan dy="-3"> (handover gain), P</tspan><tspan font-size="9" dy="3">rec</tspan><tspan dy="-3"> (SOC recovery)</tspan></text>
+    <text x="315" y="129">Smoothing: α, k<tspan font-size="9" dy="3">h</tspan><tspan dy="-3"> with τ</tspan><tspan font-size="9" dy="3">a</tspan><tspan dy="-3"> = 2 s;  P</tspan><tspan font-size="9" dy="3">rec</tspan><tspan dy="-3"> with τ</tspan><tspan font-size="9" dy="3">r</tspan><tspan dy="-3"> = 30 s (only when f̄ is small)</tspan></text>
+    <text x="315" y="148" fill="#5a6270" font-size="11">Equations (5)–(9), Section 4.4</text>
+    <text x="725" y="300" font-size="11">α<tspan font-size="8" dy="3">dis</tspan><tspan dy="-3">, α</tspan><tspan font-size="8" dy="3">ch</tspan></text>
+    <text x="808" y="205" font-size="11">P<tspan font-size="8" dy="3">rec</tspan></text>
+    <text x="1000" y="330" font-size="12">ΔP<tspan font-size="9" dy="3">VI</tspan></text>
+    <text x="1040" y="80" font-size="11" text-anchor="end">SOC</text>
+    <text x="886" y="400" font-size="11">SOC (BMS taper)</text>
+    <text x="15" y="330">Δf</text>
+    <text x="230" y="105" font-size="11">f̄</text>
+    <text x="228" y="332" font-size="11">e</text>
+    <text x="443" y="332" font-size="11">u<tspan font-size="8" dy="3">1</tspan></text>
+    <text x="640" y="332" font-size="11">P<tspan font-size="8" dy="3">c</tspan></text>
+    <text x="350" y="210" font-size="11">k<tspan font-size="8" dy="3">h</tspan></text>
+    <text x="782" y="328" font-size="12" font-weight="700">+</text><text x="806" y="322" font-size="12" font-weight="700">+</text>
+  </g>
+  <g font-size="12.5" fill="#1b1f24" text-anchor="middle">
+    <text x="140" y="110">abs( ), lag 1 s</text>
+    <text x="167" y="226" font-size="11.5">to secondary control (Fig. 1):</text>
+    <text x="167" y="244" font-size="11.5">dΔP<tspan font-size="8" dy="3">C</tspan><tspan dy="-3">/dt = −K</tspan><tspan font-size="8" dy="3">S</tspan><tspan dy="-3">βΔf + k</tspan><tspan font-size="8" dy="3">h</tspan><tspan dy="-3">(ΔP</tspan><tspan font-size="8" dy="3">VI</tspan><tspan dy="-3"> − P</tspan><tspan font-size="8" dy="3">rec</tspan><tspan dy="-3">)</tspan></text>
+    <text x="110" y="335" font-size="11.5">1/(1 + sT<tspan font-size="8" dy="3">m</tspan><tspan dy="-3">)</tspan></text>
+    <text x="110" y="351" font-size="9.5" fill="#5a6270">meas. lag (tests)</text>
+    <text x="200" y="343">−1</text>
+    <text x="340" y="335" font-size="12">K<tspan font-size="9" dy="3">P</tspan><tspan dy="-3"> + K</tspan><tspan font-size="9" dy="3">I</tspan><tspan dy="-3"> s</tspan><tspan font-size="9" dy="-6">−λ</tspan><tspan dy="6"> (+ K</tspan><tspan font-size="9" dy="3">D</tspan><tspan dy="-3"> s</tspan><tspan font-size="9" dy="-6">μ</tspan><tspan dy="6">)</tspan></text>
+    <text x="340" y="351" font-size="9.5" fill="#5a6270">FO-PI(D); final design K<tspan font-size="7" dy="2">D</tspan><tspan dy="-2"> = 0</tspan></text>
+    <text x="548" y="335" font-size="12">(K<tspan font-size="9" dy="3">VI</tspan><tspan dy="-3"> s + D</tspan><tspan font-size="9" dy="3">VI</tspan><tspan dy="-3">)/(1 + sT</tspan><tspan font-size="9" dy="3">INV</tspan><tspan dy="-3">)</tspan></text>
+    <text x="548" y="351" font-size="9.5" fill="#5a6270">virtual rotor + ESS dynamics</text>
+    <text x="712" y="335" font-size="11.5">×α<tspan font-size="8" dy="3">dis</tspan><tspan dy="-3"> (P</tspan><tspan font-size="8" dy="3">c</tspan><tspan dy="-3">≥0)</tspan></text>
+    <text x="712" y="351" font-size="11.5">×α<tspan font-size="8" dy="3">ch</tspan><tspan dy="-3"> (P</tspan><tspan font-size="8" dy="3">c</tspan><tspan dy="-3">&lt;0)</tspan></text>
+    <text x="892" y="335" font-size="11.5">±0.3 p.u. × c(SOC)</text>
+    <text x="892" y="351" font-size="9.5" fill="#5a6270">power + BMS limits</text>
+    <text x="800" y="238" font-size="11.5">1/(1 + sT<tspan font-size="8" dy="3">INV</tspan><tspan dy="-3">)</tspan></text>
+    <text x="905" y="449" font-size="11.5">SOC = SOC<tspan font-size="8" dy="3">0</tspan><tspan dy="-3"> − ∫P</tspan><tspan font-size="8" dy="3">e</tspan><tspan dy="-3"> dt / E</tspan><tspan font-size="8" dy="3">pu</tspan></text>
+    <text x="905" y="466" font-size="9.5" fill="#5a6270">battery energy model (η = 0.95)</text>
+  </g>
+</svg>
+<div class="cap">Figure 3. Proposed two-stage controller. Stage 1 replaces the paper’s VI loop; stage 2 adds what the paper does not have: SOC sensing, gain scaling, ESS→thermal handover and SOC recovery. The measurement-lag block is used only in the robustness tests.</div>
+</figure>
+
+<h3>4.3 Stage 1 – fast VI loop</h3>
+<p>Stage 1 has the same structure as the paper’s VI loop (FOPI → virtual rotor → ESS), so the two can be compared directly. The derivative term K<sub>D</sub>s<sup>μ</sup> is available in the implementation, but the final design uses K<sub>D</sub> = 0, i.e. exactly the paper’s FOPI structure:</p>
+<div class="eq">
+  <div>(1)  <i>e</i> = −Δ<i>f</i><sub>meas</sub>,   Δ<i>f</i><sub>meas</sub> = Δ<i>f</i> / (1 + s<i>T</i><sub>m</sub>)  (T<sub>m</sub> = 0 nominally)</div>
+  <div>(2)  <i>u</i><sub>1</sub> = <i>K</i><sub>P</sub> <i>e</i> + <i>K</i><sub>I</sub> s<sup>−λ</sup> <i>e</i> + <i>K</i><sub>D</sub> s<sup>μ</sup> <i>e</i>,   s<sup>−λ</sup> = (1/s)·s<sup>1−λ</sup> (Oustaloup approximation)</div>
+  <div>(3)  <i>P</i><sub>c</sub> = ( <i>K</i><sub>VI</sub> s + <i>D</i><sub>VI</sub> ) / ( 1 + s<i>T</i><sub>INV</sub> ) · <i>u</i><sub>1</sub>,   then  <i>P</i><sub>c</sub> ← α<sub>dis</sub><i>P</i><sub>c</sub> if <i>P</i><sub>c</sub> ≥ 0,  α<sub>ch</sub><i>P</i><sub>c</sub> if <i>P</i><sub>c</sub> &lt; 0</div>
+  <div>(4)  Δ<i>P</i><sub>VI</sub> = min{ max{ <i>P</i><sub>c</sub> + <i>P</i><sub>rec</sub>/(1 + s<i>T</i><sub>INV</sub>),  <i>P</i><sub>min</sub>·<i>c</i><sub>ch</sub> },  <i>P</i><sub>max</sub>·<i>c</i><sub>dis</sub> }</div>
+</div>
+<p>The virtual-rotor/ESS block (3) is implemented exactly as the proper transfer function of the paper, with no numerical differentiation. An earlier version that used a filtered derivative distorted the results (Section 7).</p>
+
+<h3>4.4 Stage 2 – SOC-aware scheduler</h3>
+<p>Stage 2 is a zero-order Sugeno fuzzy system with two inputs (SOC and the 1-s-filtered |Δf|) and four outputs. It runs every T<sub>s2</sub> = 0.1 s, needs no toolbox and can be pasted into a Simulink MATLAB Function block.</p>
+<div class="eq">
+  <div>(5)  μ<sub>L</sub> = clip[(s<sub>2</sub> − SOC)/(s<sub>2</sub> − s<sub>1</sub>)],  μ<sub>H</sub> = clip[(SOC − (1 − s<sub>2</sub>))/(s<sub>2</sub> − s<sub>1</sub>)],  μ<sub>M</sub> = max(1 − μ<sub>L</sub> − μ<sub>H</sub>, 0)</div>
+  <div>(6)  n<sub>L</sub> = clip[(f̄ − f<sub>small</sub>)/(f<sub>big</sub> − f<sub>small</sub>)],  n<sub>S</sub> = 1 − n<sub>L</sub>,   weak = n<sub>S</sub>·a<sub>min</sub> + n<sub>L</sub>·a<sub>em</sub></div>
+  <div>(7)  α<sub>dis</sub>* = μ<sub>L</sub>·weak + μ<sub>M</sub>·1 + μ<sub>H</sub>·a<sub>hi</sub>,   α<sub>ch</sub>* = μ<sub>H</sub>·weak + μ<sub>M</sub>·1 + μ<sub>L</sub>·a<sub>hi</sub></div>
+  <div>(8)  k<sub>h</sub>* = k<sub>h,min</sub> + (k<sub>h,max</sub> − k<sub>h,min</sub>)(1 − μ<sub>M</sub>),   P<sub>rec</sub>* = clip<sub>±Prec,max</sub>[ K<sub>r</sub>·dz(SOC − SOC<sub>ref</sub>, SOC<sub>db</sub>) ]·n<sub>S</sub></div>
+  <div>(9)  x[k+1] = e<sup>−Ts2/τ</sup>·x[k] + (1 − e<sup>−Ts2/τ</sup>)·x*,   τ = τ<sub>a</sub> for α<sub>dis</sub>, α<sub>ch</sub>, k<sub>h</sub>;  τ = τ<sub>r</sub> for P<sub>rec</sub></div>
+</div>
+<p>clip[·] limits to [0, 1]; dz(x, d) = sign(x)·max(|x| − d, 0) is a dead zone. In words: when the SOC is <i>low</i>, discharging is weakened (to a<sub>min</sub>, or a<sub>em</sub> during a frequency emergency) and charging is allowed to be stronger (a<sub>hi</sub>); the mirror image applies at <i>high</i> SOC. The handover gain k<sub>h</sub> is small while the SOC is healthy (the ESS helps for longer) and large near the limits (the thermal unit takes over quickly). Outside a ±0.1 dead band around 50 % SOC, a small recovery power (at most 0.03 p.u.) moves the SOC back, but only when the frequency is quiet (n<sub>S</sub> ≈ 1).</p>
+
+<figure>
+<svg viewBox="0 0 1000 250" width="92%" xmlns="http://www.w3.org/2000/svg">
+  <g stroke="#1b1f24" stroke-width="1.2" fill="none">
+    <path d="M80,200 L930,200"/><path d="M80,200 L80,30"/>
+    <path d="M80,40 L75,40"/><path d="M80,200 L75,200"/>
+  </g>
+  <g stroke-width="2.6" fill="none">
+    <path d="M80,40 L315.8,40 L359.2,200" stroke="#9b2c2c"/>
+    <path d="M315.8,200 L359.2,40 L651.2,40 L694.2,200" stroke="#1d6b3a"/>
+    <path d="M651.2,200 L694.2,40 L930,40" stroke="#1f4e79"/>
+  </g>
+  <g stroke="#5a6270" stroke-dasharray="4,3" stroke-width="1">
+    <path d="M315.8,40 L315.8,200"/><path d="M359.2,40 L359.2,200"/><path d="M651.2,40 L651.2,200"/><path d="M694.2,40 L694.2,200"/>
+  </g>
+  <g font-size="12" fill="#1b1f24" text-anchor="middle">
+    <text x="80" y="218">0</text><text x="505" y="218">0.5</text><text x="930" y="218">1.0</text>
+    <text x="315" y="232" font-size="11">s<tspan font-size="8" dy="3">1</tspan><tspan dy="-3">=0.277</tspan></text>
+    <text x="368" y="246" font-size="11">s<tspan font-size="8" dy="3">2</tspan><tspan dy="-3">=0.328</tspan></text>
+    <text x="640" y="246" font-size="11">1−s<tspan font-size="8" dy="3">2</tspan></text>
+    <text x="705" y="232" font-size="11">1−s<tspan font-size="8" dy="3">1</tspan></text>
+    <text x="505" y="240" font-weight="600">SOC</text>
+    <text x="190" y="32" fill="#9b2c2c" font-weight="600">Low (μ<tspan font-size="8" dy="3">L</tspan><tspan dy="-3">)</tspan></text>
+    <text x="505" y="32" fill="#1d6b3a" font-weight="600">Mid (μ<tspan font-size="8" dy="3">M</tspan><tspan dy="-3">)</tspan></text>
+    <text x="815" y="32" fill="#1f4e79" font-weight="600">High (μ<tspan font-size="8" dy="3">H</tspan><tspan dy="-3">)</tspan></text>
+    <text x="60" y="44">1</text><text x="60" y="204">0</text>
+    <text x="190" y="120" font-size="11">α<tspan font-size="8" dy="3">dis</tspan><tspan dy="-3">=1, α</tspan><tspan font-size="8" dy="3">ch</tspan><tspan dy="-3">=1.5</tspan></text>
+    <text x="190" y="136" font-size="11">k<tspan font-size="8" dy="3">h</tspan><tspan dy="-3">=1.51 s</tspan><tspan font-size="8" dy="-5">−1</tspan></text>
+    <text x="505" y="120" font-size="11">α<tspan font-size="8" dy="3">dis</tspan><tspan dy="-3">=α</tspan><tspan font-size="8" dy="3">ch</tspan><tspan dy="-3">=1</tspan></text>
+    <text x="505" y="136" font-size="11">k<tspan font-size="8" dy="3">h</tspan><tspan dy="-3">=0.0135 s</tspan><tspan font-size="8" dy="-5">−1</tspan></text>
+    <text x="815" y="120" font-size="11">α<tspan font-size="8" dy="3">dis</tspan><tspan dy="-3">=1.5, α</tspan><tspan font-size="8" dy="3">ch</tspan><tspan dy="-3">=1</tspan></text>
+    <text x="815" y="136" font-size="11">k<tspan font-size="8" dy="3">h</tspan><tspan dy="-3">=1.51 s</tspan><tspan font-size="8" dy="-5">−1</tspan></text>
+  </g>
+</svg>
+<div class="cap">Figure 4. Final SOC membership functions of stage 2 and the resulting outputs. With the tuned a<sub>min</sub> = a<sub>em</sub> = 1, the scheduler never weakens support. It strengthens charging at low SOC and discharging at high SOC (×1.5) and switches from slow to fast handover outside 0.33 ≤ SOC ≤ 0.67.</div>
+</figure>
+
+<h3>4.5 ESS energy and BMS model</h3>
+<p>The paper does not model battery energy. The proposed design needs it, and it is also needed to show the paper’s problem. The ESS (1 MWh usable, 20 MW system base) is modelled with a one-way efficiency η and a BMS that tapers the allowed power to zero over 1 % SOC near the hard limits of 5 % and 95 %:</p>
+<div class="eq">
+  <div>(10)  dSOC/dt = −<i>P</i><sub>e</sub> / <i>E</i><sub>pu</sub>,   <i>P</i><sub>e</sub> = Δ<i>P</i><sub>VI</sub>/η (discharge) or Δ<i>P</i><sub>VI</sub>·η (charge),   <i>E</i><sub>pu</sub> = <i>E</i>·3600 / <i>S</i><sub>base</sub></div>
+  <div>(11)  <i>c</i><sub>dis</sub> = clip[(SOC − SOC<sub>hmin</sub>)/SOC<sub>ramp</sub>],   <i>c</i><sub>ch</sub> = clip[(SOC<sub>hmax</sub> − SOC)/SOC<sub>ramp</sub>]</div>
+</div>
+
+<h3>4.6 Secondary control with ESS→thermal handover</h3>
+<div class="eq"><div>(12)  dΔ<i>P</i><sub>C</sub>/dt = −<i>K</i><sub>S</sub>·β·Δ<i>f</i> + <i>k</i><sub>h</sub>·( Δ<i>P</i><sub>VI</sub> − <i>P</i><sub>rec</sub> )</div></div>
+<p>The extra term moves the thermal set-point by the amount of power the ESS is currently supplying for VI. The thermal unit therefore ramps up, the ESS power returns to zero, and the ESS stays ready for the next disturbance. The recovery power P<sub>rec</sub> is excluded so that the thermal unit does not cancel the SOC recovery. The paper corresponds to k<sub>h</sub> = 0.</p>
+
+<!-- ================= 5 ================= -->
+<h2 class="pb">5. Variables and constants of the proposed controller</h2>
+<div class="tcap">Table 3. Signals (variables)</div>
+<table>
+<tr><th>Symbol</th><th>Meaning</th><th>Unit</th></tr>
+<tr><td>Δf</td><td>frequency deviation of the microgrid</td><td>Hz</td></tr>
+<tr><td>Δf<sub>meas</sub></td><td>measured frequency deviation (lagged by T<sub>m</sub> in robustness tests)</td><td>Hz</td></tr>
+<tr><td>e</td><td>controller error, e = −Δf<sub>meas</sub></td><td>Hz</td></tr>
+<tr><td>u<sub>1</sub></td><td>FOPI output (stage 1)</td><td>p.u.</td></tr>
+<tr><td>P<sub>c</sub></td><td>virtual-rotor/ESS power command after gain scaling</td><td>p.u.</td></tr>
+<tr><td>ΔP<sub>VI</sub></td><td>ESS power injected into the grid (&gt; 0 = discharge)</td><td>p.u.</td></tr>
+<tr><td>P<sub>e</sub></td><td>power drawn from / stored in the cells (includes losses)</td><td>p.u.</td></tr>
+<tr><td>SOC</td><td>battery state of charge</td><td>0…1</td></tr>
+<tr><td>c<sub>dis</sub>, c<sub>ch</sub></td><td>BMS taper factors for discharge / charge</td><td>0…1</td></tr>
+<tr><td>f̄</td><td>|Δf<sub>meas</sub>| low-pass filtered with a 1 s time constant (stage-2 input)</td><td>Hz</td></tr>
+<tr><td>μ<sub>L</sub>, μ<sub>M</sub>, μ<sub>H</sub></td><td>SOC memberships Low / Mid / High</td><td>0…1</td></tr>
+<tr><td>n<sub>S</sub>, n<sub>L</sub></td><td>frequency memberships Small / Large</td><td>0…1</td></tr>
+<tr><td>α<sub>dis</sub>, α<sub>ch</sub></td><td>gain scaling of stage 1 when discharging / charging (stage-2 output)</td><td>–</td></tr>
+<tr><td>k<sub>h</sub></td><td>ESS → thermal handover gain (stage-2 output)</td><td>s<sup>−1</sup></td></tr>
+<tr><td>P<sub>rec</sub></td><td>SOC-recovery power request (stage-2 output, &gt; 0 = discharge)</td><td>p.u.</td></tr>
+<tr><td>ΔP<sub>C</sub>, ΔP<sub>g</sub>, ΔP<sub>m</sub></td><td>secondary-control output, governor output, thermal mechanical power</td><td>p.u.</td></tr>
+<tr><td>ΔP<sub>W</sub>, ΔP<sub>PV</sub>, ΔP<sub>L</sub></td><td>wind power, PV power, total load change</td><td>p.u.</td></tr>
+</table>
+
+<div class="tcap">Table 4. Constants of stage 1 (final tuned values)</div>
+<table>
+<tr><th>Symbol</th><th>Meaning</th><th class="n">Final value</th><th>Search range</th><th>Base paper (EO-FOPI)</th></tr>
+<tr><td>K<sub>P</sub></td><td>proportional gain</td><td class="n">200</td><td>0–200</td><td class="n">109.195</td></tr>
+<tr><td>K<sub>I</sub></td><td>fractional-integral gain</td><td class="n">200</td><td>0–200</td><td class="n">131.124</td></tr>
+<tr><td>λ</td><td>order of the fractional integral s<sup>−λ</sup></td><td class="n">0.6332</td><td>0.1–1</td><td class="n">0.7192</td></tr>
+<tr><td>K<sub>D</sub>, μ</td><td>fractional-derivative gain and order</td><td class="n">0 (μ unused)</td><td>fixed at 0</td><td>– (not used)</td></tr>
+<tr><td>K<sub>VI</sub></td><td>virtual inertia gain</td><td class="n">5</td><td>0–5</td><td class="n">4.862</td></tr>
+<tr><td>D<sub>VI</sub></td><td>virtual damping gain</td><td class="n">5</td><td>0–5</td><td class="n">4.931</td></tr>
+<tr><td>T<sub>INV</sub></td><td>ESS time constant (plant)</td><td class="n">10 s</td><td>–</td><td class="n">10 s</td></tr>
+<tr><td>ω<sub>b</sub>, ω<sub>h</sub>, N</td><td>Oustaloup band and order (2N+1 = 9 sections)</td><td class="n">10<sup>−3</sup>, 10<sup>3</sup> rad/s, 4</td><td>–</td><td class="n">same</td></tr>
+<tr><td>G</td><td>direct Δf → ΔP<sub>VI</sub> gain, K<sub>VI</sub>(K<sub>P</sub> + K<sub>D</sub>ω<sub>h</sub><sup>μ</sup>)/T<sub>INV</sub></td><td class="n">100 p.u./Hz</td><td>limited by numerical gate</td><td class="n">53.1 p.u./Hz</td></tr>
+</table>
+
+<div class="tcap">Table 5. Constants of stage 2 (final tuned values; tuned ones marked *)</div>
+<table>
+<tr><th>Symbol</th><th>Meaning</th><th class="n">Value</th><th>Search range</th></tr>
+<tr><td>T<sub>s2</sub></td><td>scheduler sample time</td><td class="n">0.1 s</td><td>fixed</td></tr>
+<tr><td>τ<sub>a</sub></td><td>smoothing of α<sub>dis</sub>, α<sub>ch</sub>, k<sub>h</sub></td><td class="n">2 s</td><td>fixed</td></tr>
+<tr><td>τ<sub>r</sub></td><td>smoothing of P<sub>rec</sub></td><td class="n">30 s</td><td>fixed</td></tr>
+<tr><td>–</td><td>filter of |Δf| (stage-2 input)</td><td class="n">1 s</td><td>fixed</td></tr>
+<tr><td>s<sub>1</sub> *</td><td>SOC fully “Low” below s<sub>1</sub> (fully “High” above 1 − s<sub>1</sub>)</td><td class="n">0.2774</td><td>0.06–0.30</td></tr>
+<tr><td>s<sub>2</sub> *</td><td>“Low” fades out at s<sub>2</sub> = s<sub>1</sub> + gap</td><td class="n">0.3281</td><td>gap 0.05–0.20</td></tr>
+<tr><td>f<sub>small</sub>, f<sub>big</sub></td><td>|Δf| breakpoints of Small / Large</td><td class="n">0.005 / 0.05 Hz</td><td>fixed</td></tr>
+<tr><td>a<sub>min</sub> *</td><td>gain scaling on the weak side, frequency quiet</td><td class="n">1.0</td><td>0–1</td></tr>
+<tr><td>a<sub>em</sub> *</td><td>gain scaling on the weak side, frequency emergency</td><td class="n">1.0</td><td>0.2–1 (≥ a<sub>min</sub>)</td></tr>
+<tr><td>a<sub>hi</sub> *</td><td>gain scaling on the useful side</td><td class="n">1.5</td><td>1–1.5</td></tr>
+<tr><td>SOC<sub>ref</sub>, SOC<sub>db</sub></td><td>SOC recovery target and dead band</td><td class="n">0.5, ±0.1</td><td>fixed</td></tr>
+<tr><td>K<sub>r</sub> *</td><td>SOC-recovery gain</td><td class="n">0.6531 p.u./SOC</td><td>0–1</td></tr>
+<tr><td>P<sub>rec,max</sub></td><td>recovery power limit</td><td class="n">0.03 p.u.</td><td>fixed</td></tr>
+<tr><td>k<sub>h,min</sub> *</td><td>handover gain, SOC healthy</td><td class="n">0.0135 s<sup>−1</sup></td><td>0.01–0.20</td></tr>
+<tr><td>k<sub>h,max</sub> *</td><td>handover gain, SOC near limits</td><td class="n">1.5135 s<sup>−1</sup></td><td>k<sub>h,min</sub> + (0–1.5)</td></tr>
+</table>
+
+<div class="tcap">Table 6. ESS / BMS constants (new; not in the base paper)</div>
+<table>
+<tr><th>Symbol</th><th>Meaning</th><th class="n">Value</th><th>Symbol</th><th>Meaning</th><th class="n">Value</th></tr>
+<tr><td>S<sub>base</sub></td><td>system base power</td><td class="n">20 MW</td><td>SOC<sub>hmin</sub>, SOC<sub>hmax</sub></td><td>BMS hard limits</td><td class="n">0.05, 0.95</td></tr>
+<tr><td>E</td><td>usable ESS energy</td><td class="n">1 MWh</td><td>SOC<sub>ramp</sub></td><td>BMS taper width</td><td class="n">0.01</td></tr>
+<tr><td>η</td><td>one-way efficiency</td><td class="n">0.95</td><td>–</td><td>“healthy” band used in metrics</td><td class="n">0.10–0.90</td></tr>
+</table>
+
+<!-- ================= 6 ================= -->
+<h2>6. Design (tuning) method</h2>
+<p>Both stages are tuned with the <b>Equilibrium Optimizer</b>, the same algorithm the paper uses (a<sub>1</sub> = 2, a<sub>2</sub> = 1, GP = 0.5, V = 1). Stage 2 is tuned afterwards with stage 1 frozen (time-scale separation).</p>
+<div class="tcap">Table 7. Tuning set-up</div>
+<table>
+<tr><th></th><th>Stage 1</th><th>Stage 2</th><th>Base paper</th></tr>
+<tr><td>Design vector</td><td>[K<sub>P</sub>, K<sub>I</sub>, λ, K<sub>VI</sub>, D<sub>VI</sub>] (K<sub>D</sub> = 0)</td><td>[s<sub>1</sub>, gap, a<sub>min</sub>, a<sub>em</sub>, a<sub>hi</sub>, K<sub>r</sub>, k<sub>h,min</sub>, Δk<sub>h</sub>]</td><td>[K<sub>VI</sub>, D<sub>VI</sub>, K<sub>P</sub>, K<sub>I</sub>, λ]</td></tr>
+<tr><td>EO size</td><td>40 particles × 60 iterations</td><td>30 × 50</td><td>100 × 200</td></tr>
+<tr><td>Cost</td><td>mean over Scenarios I and IV of ITAE/ITAE<sub>ref</sub> + 0.2·ITAE(RoCoF)/ref + 0.05·∫ΔP<sub>VI</sub><sup>2</sup>dt/ref (ref = EO-FOPI with the same handover)</td><td>mean over S5, S6, IV of ITAE/ref + 0.2·throughput/ref + 1.0·SOC-violation + 5·[BMS limit reached] (ref = stage 1 + fixed handover)</td><td>ITAE of Δf</td></tr>
+<tr><td>Robustness gates (candidate rejected if violated)</td><td colspan="2">all eigenvalues Re &lt; −10<sup>−4</sup>; every oscillatory mode damped ζ ≥ 0.10 with a 20 ms measurement lag and ζ ≥ 0.05 with a 50 ms lag; stage 1 checked for all gain scalings α ∈ [0.05, 1.5], stage 2 over its (α, k<sub>h</sub>) envelope; numerical gate dt·G/(2H) ≤ 0.8 (stage 1)</td><td>none</td></tr>
+<tr><td>Simulation step</td><td colspan="2">0.5 ms (fixed step, exact ZOH discretisation of every linear block)</td><td>1 ms (ode4)</td></tr>
+</table>
+<p>The eigenvalue gates use a small-signal (linear) model of the closed loop with the stage-2 outputs frozen. They guarantee that the design is not only good in the simulated scenarios but also has damping margin against measurement delay and against every gain scaling stage 2 can apply.</p>
+
+<!-- ================= 7 ================= -->
+<h2>7. Simulation set-up and model validation against the paper</h2>
+<p>All controllers are simulated in the same MATLAB model (fixed step, 0.5 ms; paper comparison at 0.2 ms). Five controllers are compared:</p>
+<table>
+<tr><th>Label</th><th>Controller</th><th>Purpose</th></tr>
+<tr><td>A</td><td>EO-FOPI, paper gains (Table 4), no handover</td><td>base paper’s benchmark</td></tr>
+<tr><td>O</td><td>OSTIT2F-FOPI, paper Table 5, no handover</td><td>base paper’s proposed controller</td></tr>
+<tr><td>B</td><td>EO-FOPI + fixed handover (k<sub>h</sub> = 0.05 s<sup>−1</sup>)</td><td>effect of handover alone</td></tr>
+<tr><td>C</td><td>proposed stage 1 + fixed handover (k<sub>h</sub> = k<sub>h,min</sub>), no stage 2</td><td>effect of the new stage 1 alone</td></tr>
+<tr><td>D</td><td><b>proposed two-stage controller</b></td><td>proposed</td></tr>
+</table>
+<p><b>Model validation.</b> Without any VI controller, the plant reproduces the paper’s IAE within 0.1–0.6 % and most peak values within 0.1–5 % in all four scenarios (the largest difference is the Scenario III undershoot, +11 %). Table 8 compares this model’s EO-FOPI with the paper’s EO-FOPI. IAE agrees within 7–12 % and undershoot within 7–15 %; overshoot differs by 17–34 %, the same as in the independent Step-1 reproduction of the paper. Because absolute values from two different models are not strictly comparable, results are given both as absolute values and as the change relative to <i>each source’s own</i> EO-FOPI.</p>
+<div class="tcap">Table 8. This model’s EO-FOPI vs the paper’s EO-FOPI (difference of magnitudes)</div>
+<table>
+<tr><th>Scenario</th><th class="n">|OS|</th><th class="n">|US|</th><th class="n">IAE</th></tr>
+<tr><td>I</td><td class="n">+17.1 %</td><td class="n">+6.7 %</td><td class="n">−8.5 %</td></tr>
+<tr><td>II</td><td class="n">+29.1 %</td><td class="n">+15.3 %</td><td class="n">−6.9 %</td></tr>
+<tr><td>III</td><td class="n">−34.3 %</td><td class="n">+11.1 %</td><td class="n">−11.6 %</td></tr>
+<tr><td>IV</td><td class="n">+17.4 %</td><td class="n">+9.8 %</td><td class="n">−10.1 %</td></tr>
+</table>
+<div class="note"><b>A correction made during the project.</b> An earlier version of the model computed the virtual-rotor derivative with a 10 ms filter. This handicapped EO-FOPI (2–3× too large peaks) and made it appear to oscillate with measurement lag. With the exact transfer function of Eq. (3), EO-FOPI matches the paper and is stable with lag. All results in this report use the corrected model.</div>
+
+<!-- ================= 8 ================= -->
+<h2 class="pb">8. Results</h2>
+<h3>8.1 Base-paper scenarios I–IV</h3>
+<div class="tcap">Table 9. Maximum overshoot (OS), maximum undershoot (US), IAE and ITAE in the paper’s scenarios (Δf in Hz)</div>
+<table>
+<tr><th>Scen.</th><th>Source / controller</th><th class="n">OS</th><th class="n">US</th><th class="n">IAE</th><th class="n">ITAE</th></tr>
+<tr><td rowspan="5">I</td><td>Paper: EO-FOPI</td><td class="n">0.00100</td><td class="n">−0.00185</td><td class="n">0.00722</td><td class="n">–</td></tr>
+<tr><td>Paper: OSTIT2F-FOPI (reported)</td><td class="n">0.00077</td><td class="n">−0.00133</td><td class="n">0.00574</td><td class="n">–</td></tr>
+<tr><td>This model: EO-FOPI (A)</td><td class="n">0.00117</td><td class="n">−0.00197</td><td class="n">0.00660</td><td class="n">0.2549</td></tr>
+<tr><td>This model: OSTIT2F-FOPI (O)</td><td class="n">0.00117</td><td class="n">−0.00197</td><td class="n">0.00660</td><td class="n">0.2549</td></tr>
+<tr class="hl"><td>Proposed two-stage (D)</td><td class="n">0.00063</td><td class="n">−0.00106</td><td class="n">0.00386</td><td class="n">0.1499</td></tr>
+<tr><td rowspan="5">II</td><td>Paper: EO-FOPI</td><td class="n">0.00069</td><td class="n">−0.00154</td><td class="n">0.00270</td><td class="n">–</td></tr>
+<tr><td>Paper: OSTIT2F-FOPI (reported)</td><td class="n">0.00050</td><td class="n">−0.00111</td><td class="n">0.00213</td><td class="n">–</td></tr>
+<tr><td>This model: EO-FOPI (A)</td><td class="n">0.00089</td><td class="n">−0.00178</td><td class="n">0.00251</td><td class="n">0.0413</td></tr>
+<tr><td>This model: OSTIT2F-FOPI (O)</td><td class="n">0.00089</td><td class="n">−0.00177</td><td class="n">0.00251</td><td class="n">0.0413</td></tr>
+<tr class="hl"><td>Proposed two-stage (D)</td><td class="n">0.00048</td><td class="n">−0.00096</td><td class="n">0.00143</td><td class="n">0.0229</td></tr>
+<tr><td rowspan="5">III</td><td>Paper: EO-FOPI</td><td class="n">0.00043</td><td class="n">−0.00239</td><td class="n">0.00285</td><td class="n">–</td></tr>
+<tr><td>Paper: OSTIT2F-FOPI (reported)</td><td class="n">0.00031</td><td class="n">−0.00173</td><td class="n">0.00225</td><td class="n">–</td></tr>
+<tr><td>This model: EO-FOPI (A)</td><td class="n">0.00028</td><td class="n">−0.00266</td><td class="n">0.00252</td><td class="n">0.0429</td></tr>
+<tr><td>This model: OSTIT2F-FOPI (O)</td><td class="n">0.00028</td><td class="n">−0.00265</td><td class="n">0.00252</td><td class="n">0.0429</td></tr>
+<tr class="hl"><td>Proposed two-stage (D)</td><td class="n">0.00014</td><td class="n">−0.00143</td><td class="n">0.00145</td><td class="n">0.0258</td></tr>
+<tr><td rowspan="5">IV</td><td>Paper: EO-FOPI</td><td class="n">0.00076</td><td class="n">−0.00162</td><td class="n">0.00352</td><td class="n">–</td></tr>
+<tr><td>Paper: OSTIT2F-FOPI (reported)</td><td class="n">0.00055</td><td class="n">−0.00116</td><td class="n">0.00280</td><td class="n">–</td></tr>
+<tr><td>This model: EO-FOPI (A)</td><td class="n">0.00089</td><td class="n">−0.00178</td><td class="n">0.00317</td><td class="n">0.1328</td></tr>
+<tr><td>This model: OSTIT2F-FOPI (O)</td><td class="n">0.00089</td><td class="n">−0.00178</td><td class="n">0.00317</td><td class="n">0.1328</td></tr>
+<tr class="hl"><td>Proposed two-stage (D)</td><td class="n">0.00048</td><td class="n">−0.00096</td><td class="n">0.00180</td><td class="n">0.0758</td></tr>
+</table>
+
+<div class="tcap">Table 10. Relative improvement (negative = better)</div>
+<table>
+<tr><th rowspan="2">Scen.</th><th colspan="3">OSTIT2F vs EO-FOPI (paper-reported)</th><th colspan="3">Proposed vs EO-FOPI (this model)</th><th colspan="3">Proposed vs paper-reported OSTIT2F</th></tr>
+<tr><th class="n">OS</th><th class="n">US</th><th class="n">IAE</th><th class="n">OS</th><th class="n">US</th><th class="n">IAE</th><th class="n">OS</th><th class="n">US</th><th class="n">IAE</th></tr>
+<tr><td>I</td><td class="n">−23.0 %</td><td class="n">−28.1 %</td><td class="n">−20.5 %</td><td class="n good">−46.5 %</td><td class="n good">−46.3 %</td><td class="n good">−41.5 %</td><td class="n">−18.7 %</td><td class="n">−20.3 %</td><td class="n">−32.8 %</td></tr>
+<tr><td>II</td><td class="n">−27.5 %</td><td class="n">−27.9 %</td><td class="n">−21.1 %</td><td class="n good">−46.5 %</td><td class="n good">−46.2 %</td><td class="n good">−43.2 %</td><td class="n">−4.6 %</td><td class="n">−13.9 %</td><td class="n">−33.0 %</td></tr>
+<tr><td>III</td><td class="n">−27.9 %</td><td class="n">−27.6 %</td><td class="n">−21.1 %</td><td class="n good">−51.8 %</td><td class="n good">−46.2 %</td><td class="n good">−42.4 %</td><td class="n">−56.1 %</td><td class="n">−17.4 %</td><td class="n">−35.5 %</td></tr>
+<tr><td>IV</td><td class="n">−27.6 %</td><td class="n">−28.4 %</td><td class="n">−20.5 %</td><td class="n good">−46.4 %</td><td class="n good">−46.3 %</td><td class="n good">−43.1 %</td><td class="n">−13.0 %</td><td class="n">−17.6 %</td><td class="n">−35.6 %</td></tr>
+</table>
+<p>The proposed controller is better on every metric in every scenario, by every way of comparing. Against its own model’s EO-FOPI it roughly doubles the improvement the paper claims for OSTIT2F-FOPI (≈ −46 % vs ≈ −28 % on the peaks, ≈ −42 % vs ≈ −21 % on IAE). ITAE, the paper’s design cost, is 40–45 % lower than EO-FOPI. The maximum RoCoF is the same for all controllers (0.60–0.90 Hz/s): it occurs at the instant of a step and is set by the physical inertia H.</p>
+<figure><img class="w80" src="figures/compare_paper_paper_comparison.png"><div class="cap">Figure 5. Change of OS, US and IAE relative to EO-FOPI. Blue: OSTIT2F as reported in the paper; red (≈ 0, hardly visible): OSTIT2F reproduced in this model; yellow: proposed controller.</div></figure>
+
+<figure><img class="half" src="figures/run_validation_I.png"><img class="half" src="figures/run_validation_II.png">
+<img class="half" src="figures/run_validation_III.png"><img class="half" src="figures/run_validation_IV.png">
+<div class="cap">Figure 6. Frequency deviation in Scenarios I–IV (top of each plot) and SOC of the proposed controller (bottom). Curves that coincide are drawn once with a combined legend entry: “A = O” because OSTIT2F behaves like EO-FOPI, and “C = D” because at normal SOC stage 2 does not act.</div></figure>
+<p>In Scenarios I–IV the battery stays between SOC 0.49 and 0.52 and stage 2 never intervenes, so the proposed controller behaves exactly like its stage 1 with a fixed handover (C = D). The improvement in these scenarios therefore comes from stage 1 (a better-tuned FOPI) and is achieved with the paper’s FOPI structure and gain range.</p>
+
+<h3>8.2 SOC-stress and long-run scenarios (not covered by the paper)</h3>
+<div class="tcap">Table 11. Scenarios S5 (SOC starts at 0.07), S6 (SOC starts at 0.93) and S7 (30 min random profile)</div>
+<table>
+<tr><th>Scen.</th><th>Controller</th><th class="n">OS (Hz)</th><th class="n">US (Hz)</th><th class="n">IAE</th><th class="n">SOC min</th><th class="n">SOC max</th><th class="n">SOC end</th><th class="n">Throughput (MWh)</th></tr>
+<tr><td rowspan="4">S5</td><td>A = O (paper)</td><td class="n">0.00054</td><td class="n bad">−0.1600</td><td class="n">2.468</td><td class="n bad">0.050</td><td class="n">0.142</td><td class="n">0.050</td><td class="n">0.164</td></tr>
+<tr><td>B: EO-FOPI + handover</td><td class="n">0.00053</td><td class="n">−0.0018</td><td class="n">0.0048</td><td class="n">0.051</td><td class="n">0.085</td><td class="n">0.051</td><td class="n">0.049</td></tr>
+<tr><td>C: stage 1 only</td><td class="n">0.00031</td><td class="n bad">−0.1194</td><td class="n">2.241</td><td class="n bad">0.050</td><td class="n">0.103</td><td class="n">0.050</td><td class="n">0.085</td></tr>
+<tr class="hl"><td>D: proposed</td><td class="n">0.00026</td><td class="n">−0.00095</td><td class="n">0.0020</td><td class="n">0.070</td><td class="n">0.113</td><td class="n">0.113</td><td class="n">0.046</td></tr>
+<tr><td rowspan="4">S6</td><td>A = O (paper)</td><td class="n bad">0.2037</td><td class="n">−0.0027</td><td class="n">4.002</td><td class="n">0.892</td><td class="n bad">0.950</td><td class="n">0.950</td><td class="n">0.097</td></tr>
+<tr><td>B: EO-FOPI + handover</td><td class="n">0.0018</td><td class="n">−0.0027</td><td class="n">0.0050</td><td class="n">0.919</td><td class="n">0.950</td><td class="n">0.950</td><td class="n">0.044</td></tr>
+<tr><td>C: stage 1 only</td><td class="n bad">0.1707</td><td class="n">−0.0014</td><td class="n">2.847</td><td class="n">0.904</td><td class="n bad">0.950</td><td class="n">0.950</td><td class="n">0.072</td></tr>
+<tr class="hl"><td>D: proposed</td><td class="n">0.00095</td><td class="n">−0.0014</td><td class="n">0.0024</td><td class="n">0.883</td><td class="n">0.930</td><td class="n">0.883</td><td class="n">0.046</td></tr>
+<tr><td rowspan="3">S7</td><td>A = O (paper)</td><td class="n">0.0020</td><td class="n">−0.0024</td><td class="n">0.0527</td><td class="n">0.493</td><td class="n">0.692</td><td class="n bad">0.692</td><td class="n">0.448</td></tr>
+<tr><td>B: EO-FOPI + handover</td><td class="n">0.0020</td><td class="n">−0.0024</td><td class="n">0.0594</td><td class="n">0.480</td><td class="n">0.507</td><td class="n">0.493</td><td class="n">0.310</td></tr>
+<tr class="hl"><td>C = D: proposed</td><td class="n">0.0011</td><td class="n">−0.0013</td><td class="n">0.0304</td><td class="n">0.475</td><td class="n">0.519</td><td class="n">0.503</td><td class="n">0.399</td></tr>
+</table>
+<p><b>S5/S6.</b> With the paper’s controllers the ESS keeps supplying (S5) or absorbing (S6) load until the BMS cuts it off at SOC 0.05 / 0.95. The VI support then disappears and the frequency deviates by −0.16 Hz (S5) and +0.20 Hz (S6), about 100 times the normal deviation. The proposed stage 1 alone (C) has the same problem, which shows that it is stage 2 that protects the battery. The full two-stage controller keeps the SOC between 0.07 and 0.93, moves it back towards 50 %, keeps |Δf| below 0.0015 Hz, and uses about 70 % less battery energy throughput than the paper’s controller in S5.</p>
+<p><b>S7.</b> Over 30 minutes the paper’s controller lets the SOC drift from 0.50 to 0.69 because the ESS never hands its power over. The proposed controller ends at 0.50 and also has about 42 % lower IAE.</p>
+<figure><img class="half" src="figures/run_validation_S5_lowSOC.png"><img class="half" src="figures/run_validation_S6_highSOC.png">
+<div class="cap">Figure 7. S5 (left) and S6 (right). Top: large deviations caused by the battery reaching its BMS limit (paper’s controllers and stage 1 alone). Middle: the same scenario zoomed on the small deviations (B and the proposed D). Bottom: SOC of the proposed controller.</div></figure>
+<figure><img class="w70" src="figures/run_validation_S7_long.png"><div class="cap">Figure 8. S7, 30-minute random load/RES profile, and the SOC of the proposed controller.</div></figure>
+
+<h3>8.3 Robustness</h3>
+<p><b>Parameter changes (Scenario IV).</b> Changing H, D, T<sub>g</sub>, T<sub>t</sub>, T<sub>WT</sub>, T<sub>PV</sub> or R by ±20 % changes the IAE of the proposed controller only within 0.00177–0.00183 (nominal 0.00180). Halving the inertia (H × 0.5) gives IAE 0.00180 and US −0.00098 Hz.</p>
+<div class="tcap">Table 12. Frequency-measurement lag T<sub>m</sub> (Scenario IV, dt = 0.2 ms)</div>
+<table>
+<tr><th>T<sub>m</sub></th><th class="n">IAE EO-FOPI</th><th class="n">IAE OSTIT2F</th><th class="n">IAE proposed</th><th class="n">ζ<sub>min</sub> EO-FOPI</th><th class="n">ζ<sub>min</sub> proposed</th><th>Sustained oscillation?</th></tr>
+<tr><td>0 ms</td><td class="n">0.00317</td><td class="n">0.00317</td><td class="n good">0.00180</td><td class="n">1.000</td><td class="n">0.995</td><td>none</td></tr>
+<tr><td>10 ms</td><td class="n">0.00317</td><td class="n">0.00317</td><td class="n good">0.00181</td><td class="n">0.263</td><td class="n bad">0.187</td><td>none</td></tr>
+<tr><td>20 ms</td><td class="n">0.00319</td><td class="n">0.00319</td><td class="n good">0.00186</td><td class="n">0.176</td><td class="n bad">0.124</td><td>none</td></tr>
+<tr><td>50 ms</td><td class="n">0.00372</td><td class="n">0.00376</td><td class="n good">0.00245</td><td class="n">0.095</td><td class="n bad">0.065</td><td>none</td></tr>
+</table>
+<p>All controllers stay stable with up to 50 ms of measurement lag. The proposed controller keeps a lower IAE at every lag, but its oscillatory mode is <b>less damped</b> than EO-FOPI’s (ζ = 0.124 vs 0.176 at 20 ms). This is the price of its higher loop gain (G = 100 vs 53 p.u./Hz); it still meets the design requirement ζ ≥ 0.10 at 20 ms and ζ ≥ 0.05 at 50 ms.</p>
+<p><b>ESS speed.</b> With a faster ESS (T<sub>INV</sub> = 1 s or 0.2 s instead of 10 s) the IAE of the proposed controller falls from 0.00180 to 0.00095 and 0.00093, with no oscillation.</p>
+<p><b>Frozen-gain stability map.</b> Because stage 2 is slow, its outputs (α, k<sub>h</sub>) can be treated as constants. The closed loop was checked over a 25 × 15 grid covering α ∈ [0.05, 1.5] and k<sub>h</sub> ∈ [0.0135, 1.5135]:</p>
+<div class="tcap">Table 13. Worst case over the whole (α, k<sub>h</sub>) grid</div>
+<table>
+<tr><th>T<sub>m</sub></th><th class="n">max Re(λ) proposed</th><th class="n">ζ<sub>min</sub> proposed</th><th class="n">max Re(λ) EO-FOPI</th><th class="n">ζ<sub>min</sub> EO-FOPI</th></tr>
+<tr><td>0 ms</td><td class="n">−0.00161</td><td class="n">0.538</td><td class="n">−0.00173</td><td class="n">0.538</td></tr>
+<tr><td>10 ms</td><td class="n">−0.00161</td><td class="n">0.152</td><td class="n">−0.00173</td><td class="n">0.214</td></tr>
+<tr><td>20 ms</td><td class="n">−0.00161</td><td class="n">0.100</td><td class="n">−0.00173</td><td class="n">0.143</td></tr>
+<tr><td>50 ms</td><td class="n">−0.00161</td><td class="n">0.051</td><td class="n">−0.00173</td><td class="n">0.077</td></tr>
+</table>
+<figure><img class="half" src="figures/stability_frozen_fig1.png"><img class="half" src="figures/stability_frozen_fig2.png">
+<div class="cap">Figure 9. Left: largest real part of the closed-loop eigenvalues over the (α, k<sub>h</sub>) grid with a 20 ms lag (all negative, i.e. stable everywhere). Right: eigenvalues at α = 1, T<sub>m</sub> = 20 ms. The least-damped pair, −22 ± j173 rad/s (≈ 28 Hz, ζ ≈ 0.12), is the virtual-inertia mode.</div></figure>
+
+<h3>8.4 Design studies: where does the improvement come from?</h3>
+<p>To make sure the comparison is fair, stage 1 was tuned four ways. Each was done in a separate folder without changing the others:</p>
+<div class="tcap">Table 14. Design studies (Scenarios I–IV, change vs this model’s EO-FOPI)</div>
+<table>
+<tr><th>Study</th><th>Stage-1 gains</th><th class="n">G (p.u./Hz)</th><th class="n">OS</th><th class="n">US</th><th class="n">IAE</th><th class="n">ζ @20 ms / 50 ms</th></tr>
+<tr><td>Unrestricted range (K<sub>P</sub>, K<sub>I</sub> ≤ 1000, K<sub>VI</sub>, D<sub>VI</sub> ≤ 20, K<sub>D</sub> ≤ 50)</td><td>844 / 994 / K<sub>D</sub> 50 / 1.35 / 19.1</td><td class="n">177</td><td class="n">−65 to −79 %</td><td class="n">−65 %</td><td class="n">−94 %</td><td class="n">0.124 / 0.051</td></tr>
+<tr><td>Paper range, K<sub>D</sub> ≤ 20</td><td>200 / 200 / K<sub>D</sub> 20 / 5 / 5</td><td class="n">177</td><td class="n">−63 %</td><td class="n">−63 %</td><td class="n">−34 to −40 %</td><td class="n">0.153 / 0.100</td></tr>
+<tr><td>Paper range, K<sub>D</sub> = 0, stage 2 reused</td><td>200 / 200 / 0 / 5 / 5</td><td class="n">100</td><td class="n">−46 to −51 %</td><td class="n">−46 %</td><td class="n">−41 to −42 %</td><td class="n">0.124 / 0.065</td></tr>
+<tr class="hl"><td>Paper range, K<sub>D</sub> = 0, stage 2 retuned (final)</td><td>200 / 200 / 0 / 5 / 5</td><td class="n">100</td><td class="n">−46 to −52 %</td><td class="n">−46 %</td><td class="n">−42 to −43 %</td><td class="n">0.124 / 0.065</td></tr>
+</table>
+<p>Two conclusions follow. First, most of the large improvement of the unrestricted design came from much larger gains, which a reviewer would rightly call unfair; it is therefore <i>not</i> used as the headline result. Second, even with the paper’s gain range and the paper’s FOPI structure the improvement is still about −46 % on the peaks and −42 % on IAE. A derivative term would add another third on the peaks (−63 %), at the cost of a higher high-frequency gain.</p>
+
+<!-- ================= 9 ================= -->
+<h2 class="pb">9. Detailed comparison: merits and demerits</h2>
+<div class="tcap">Table 15. Feature-by-feature comparison</div>
+<table>
+<tr><th style="width:22%">Aspect</th><th style="width:39%">Base paper (EO-FOPI / OSTIT2F-FOPI)</th><th style="width:39%">Proposed two-stage controller</th></tr>
+<tr><td>Structure</td><td>FOPI + virtual rotor; OSTIT2F adds online IT2 fuzzy tuning of K<sub>P</sub>, K<sub>I</sub></td><td>Same FOPI + virtual rotor (stage 1) plus a slow SOC-aware fuzzy scheduler (stage 2) and a modified secondary control</td></tr>
+<tr><td>Frequency performance, scenarios I–IV</td><td>OSTIT2F reported 21–28 % better than EO-FOPI; not reproducible from the published parameters (≈ 0 % in two independent models)</td><td class="good">46–52 % lower OS/US and 42–43 % lower IAE than EO-FOPI; lower than the paper-reported OSTIT2F values in all 12 scenario/metric pairs</td></tr>
+<tr><td>Battery energy / SOC</td><td class="bad">Not modelled. The ESS carries load permanently; the battery drifts to its BMS limit (S5/S6) and the frequency then deviates by −0.16 / +0.20 Hz</td><td class="good">Modelled. SOC kept within 0.07–0.93 and returned towards 0.5; no BMS dropout; |Δf| &lt; 0.0015 Hz</td></tr>
+<tr><td>Steady-state ESS loading</td><td class="bad">Zero eigenvalue: any split of steady load between ESS and thermal unit is an equilibrium; SOC drifts (0.50 → 0.69 in 30 min)</td><td class="good">Handover term returns ESS power to zero; SOC 0.50 → 0.50 over 30 min</td></tr>
+<tr><td>Battery wear (throughput)</td><td>0.164 MWh in S5; 0.448 MWh in S7</td><td class="good">0.046 MWh in S5 (−72 %); 0.399 MWh in S7 (−11 %)</td></tr>
+<tr><td>Stability guarantees</td><td class="bad">None given (tuned on time-domain ITAE only)</td><td class="good">Eigenvalue-verified over the whole scheduling range and with 0–50 ms measurement lag (ζ ≥ 0.10 at 20 ms)</td></tr>
+<tr><td>Damping with measurement lag</td><td class="good">EO-FOPI: ζ = 0.176 at 20 ms, 0.095 at 50 ms</td><td class="bad">ζ = 0.124 at 20 ms, 0.065 at 50 ms (lower, though within the design requirement)</td></tr>
+<tr><td>High-frequency gain / noise sensitivity</td><td class="good">G = 53 p.u./Hz</td><td class="bad">G = 100 p.u./Hz: about 1.9× more amplification of measurement noise; needs fast sampling (0.5 ms used)</td></tr>
+<tr><td>Parameter robustness (±20 %)</td><td>Paper shows small sensitivity (Fig. 22)</td><td class="good">IAE within ±2 %; H × 0.5 has no effect on IAE</td></tr>
+<tr><td>Computation per time step</td><td>EO-FOPI: low. OSTIT2F: IT2 inference with Karnik–Mendel type reduction every step</td><td class="good">Stage 1: fixed gains (low). Stage 2: a few arithmetic operations every 0.1 s</td></tr>
+<tr><td>Measurements needed</td><td class="good">Δf only</td><td class="bad">Δf and battery SOC (BMS signal)</td></tr>
+<tr><td>Design effort</td><td class="good">5 parameters (EO-FOPI); 4 fuzzy scaling parameters + rule tables (OSTIT2F)</td><td class="bad">5 stage-1 + 8 stage-2 parameters, two EO runs (~10 min) and a linear model for the gates</td></tr>
+<tr><td>Adaptivity</td><td>OSTIT2F adapts gains online to the error (in principle)</td><td>Adapts to battery state (SOC) and frequency level; the stage-1 gains themselves are fixed</td></tr>
+</table>
+
+<h3>9.1 Merits of the proposed controller</h3>
+<ol>
+  <li><b>Better frequency regulation in the paper’s own tests,</b> with the paper’s optimizer, gain range and FOPI structure: about −46 % overshoot/undershoot and −42 % IAE compared with EO-FOPI, and better than the paper-reported OSTIT2F-FOPI in every scenario.</li>
+  <li><b>Battery awareness.</b> It prevents the BMS dropout that the paper’s controllers cause when the battery is nearly empty or full. The paper cannot see this because it does not model SOC and only simulates 50–100 s.</li>
+  <li><b>Removes the permanent ESS loading</b> through the handover term, so the ESS stays available and the SOC does not drift over long periods.</li>
+  <li><b>Less battery wear</b> in SOC-stress conditions (−72 % energy throughput in S5).</li>
+  <li><b>Verified stability.</b> Eigenvalue conditions are part of the design, including measurement lag and every gain scaling stage 2 can apply. The paper offers no such analysis.</li>
+  <li><b>Simple to implement.</b> Stage 1 has fixed gains, and stage 2 is a small fuzzy table evaluated every 0.1 s, with no type-2 type reduction at every step.</li>
+  <li><b>Robust to plant changes:</b> ±20 % parameter changes and halved inertia barely affect the IAE.</li>
+</ol>
+<h3>9.2 Demerits of the proposed controller</h3>
+<ol>
+  <li><b>Lower damping with measurement lag than EO-FOPI</b> (ζ 0.124 vs 0.176 at 20 ms). It is stable and meets its requirement, but a real PLL-based frequency measurement could erode this margin further.</li>
+  <li><b>Higher high-frequency gain</b> (1.9× EO-FOPI). All stage-1 gains sit at the paper’s upper limits, so the controller acts more strongly. This raises noise sensitivity and requires fast sampling.</li>
+  <li><b>In Scenarios I–IV the gain comes from retuning, not from the new structure.</b> At normal SOC stage 2 is idle, so there the controller is a FOPI with different gains plus a slow handover. The value of the two-stage structure appears only at SOC extremes and over long periods.</li>
+  <li><b>More parameters and design effort,</b> and an extra measurement (SOC).</li>
+  <li><b>Part of stage 2 is unused.</b> The tuner set a<sub>min</sub> = a<sub>em</sub> = 1, so stage 2 never weakens support at low/high SOC; it protects the battery through handover, boosted charging/discharging on the useful side, and SOC recovery. Some tuned parameters sit at their bounds (K<sub>P</sub>, K<sub>I</sub>, K<sub>VI</sub>, D<sub>VI</sub>, Δk<sub>h</sub>), so better optima may lie outside the searched ranges.</li>
+  <li><b>Simulation-only evidence</b> in a MATLAB model whose EO-FOPI overshoot differs from the paper’s by 17–34 %.</li>
+</ol>
+<h3>9.3 Merits and demerits of the base paper’s controller (for balance)</h3>
+<ul>
+  <li><span class="good">Merits:</span> simple FOPI structure with only Δf as input; lower loop gain and better damping margin with measurement lag (EO-FOPI); online fuzzy tuning that can, in principle, adapt to operating conditions; a clear benchmark set (traditional VI, PSO-PI, GA-PI, EO-FOPI).</li>
+  <li><span class="bad">Demerits:</span> no battery energy, SOC or BMS model; the ESS carries load permanently and eventually drops out; the claimed OSTIT2F improvement is not reproducible from the published parameters; no stability or delay analysis; type-2 inference at every time step; tuned on a single time-domain cost (ITAE).</li>
+</ul>
+
+<!-- ================= 10 ================= -->
+<h2>10. Limitations and future work</h2>
+<ul>
+  <li><b>Calibrate against Simulink.</b> Bring the MATLAB model’s EO-FOPI overshoot closer to the paper’s by comparing block by block with the Step-1 Simulink model.</li>
+  <li><b>Recover lag damping.</b> Add a damping requirement at 20 ms equal to EO-FOPI’s (ζ ≥ 0.17) and quantify the performance cost, or add a lead filter on Δf<sub>meas</sub>.</li>
+  <li><b>Realistic measurement.</b> Add measurement noise and a PLL model, and report ESS peak power and ramp rates.</li>
+  <li><b>Make gain scaling useful.</b> Use an interval type-2 fuzzy stage 2, tuned with EO, so that the scheduler is comparable in kind to the paper’s and its gain scaling is exercised. Widen the stage-2 bounds that were hit.</li>
+  <li><b>Statistics and multi-objective design.</b> Run EO with several random seeds (mean ± standard deviation) and use multi-objective tuning (frequency quality vs battery wear).</li>
+  <li><b>Hardware validation:</b> controller-hardware-in-the-loop or an experimental ESS.</li>
+</ul>
+
+<!-- ================= 11 ================= -->
+<h2>11. Conclusions</h2>
+<p>A two-stage SOC-aware virtual inertia controller was designed for the islanded microgrid of the base paper and compared with the paper’s EO-FOPI and OSTIT2F-FOPI controllers in a common, validated MATLAB model. With the paper’s optimizer, gain range and FOPI structure, the proposed controller lowers the maximum overshoot and undershoot by about 46 % and the IAE by about 42 % relative to EO-FOPI in all four of the paper’s scenarios. It also outperforms the OSTIT2F-FOPI values reported in the paper on every metric, even though that improvement could not itself be reproduced from the published parameters.</p>
+<p>Its main contribution, however, lies where the paper does not look: battery energy. The paper’s controllers make the ESS carry load until its BMS cuts it off, which produces frequency deviations about 100 times larger than normal. The proposed controller prevents this, keeps the SOC healthy, reduces battery wear, and is verified stable over its whole scheduling range and with measurement lag. Its main drawbacks are a lower damping margin under measurement lag and a higher high-frequency gain than EO-FOPI, and these should be addressed before practical use.</p>
+
+<!-- ================= APPENDICES ================= -->
+<h2 class="pb">Appendix A. Scenario definitions</h2>
+<table>
+<tr><th>Scenario</th><th>Duration</th><th>Disturbances (p.u. steps)</th><th>Initial SOC</th></tr>
+<tr><td>I (paper Fig. 13)</td><td>100 s</td><td>random steps every 10 s of residential (0.001–0.028), industrial (0.005–0.095), wind (0.003–0.11) and PV (0.010–0.082) power (values read off Fig. 13; same profile as the Step-1 model)</td><td>0.5</td></tr>
+<tr><td>II (paper Table 7)</td><td>50 s</td><td>P<sub>Resi</sub> 0.05 from 0 s, disconnected at 40 s; P<sub>Ind</sub> 0.1 connected at 20 s; wind 0.12 and PV 0.08 from 0 s</td><td>0.5</td></tr>
+<tr><td>III (paper Table 9)</td><td>50 s</td><td>P<sub>Resi</sub> 0.05 and P<sub>Ind</sub> 0.1 from 0 s; wind 0.12 from 0 s, disconnected at 40 s; PV 0.08 connected at 20 s</td><td>0.5</td></tr>
+<tr><td>IV (paper Table 11)</td><td>100 s</td><td>P<sub>Resi</sub> 0.05 disconnected at 65 s; P<sub>Ind</sub> 0.1 at 25 s; wind 0.12 at 45 s; PV 0.08 disconnected at 85 s</td><td>0.5</td></tr>
+<tr><td>S5 low SOC (new)</td><td>300 s</td><td>same-sign deficit build-up: wind 0.12 and PV 0.08 from 0 s; P<sub>Resi</sub> 0.05 at 10 s; P<sub>Ind</sub> 0.1 at 60 s; wind lost at 150 s; PV lost at 200 s</td><td>0.07</td></tr>
+<tr><td>S6 high SOC (new)</td><td>300 s</td><td>mirrored surplus build-up: loads 0.05/0.1 from 0 s, removed at 10 s and 60 s; wind 0.12 at 150 s; PV 0.08 at 200 s</td><td>0.93</td></tr>
+<tr><td>S7 long run (new)</td><td>1800 s</td><td>random load and RES levels changing every 5–30 s (seed 1)</td><td>0.5</td></tr>
+</table>
+
+<h2>Appendix B. Metrics</h2>
+<table>
+<tr><th>Metric</th><th>Definition</th></tr>
+<tr><td>OS / US</td><td>maximum overshoot max Δf / maximum undershoot min Δf (Hz)</td></tr>
+<tr><td>IAE</td><td>∫|Δf| dt</td></tr>
+<tr><td>ITAE</td><td>∫ t·|Δf| dt (the paper’s cost function, Eq. 21)</td></tr>
+<tr><td>max RoCoF</td><td>largest |dΔf/dt| (Hz/s)</td></tr>
+<tr><td>Throughput</td><td>∫|ΔP<sub>VI</sub>| dt, converted to MWh (battery wear indicator)</td></tr>
+<tr><td>ζ<sub>min</sub></td><td>smallest damping ratio of the oscillatory closed-loop eigenvalues (|Im| &gt; 0.5 rad/s)</td></tr>
+<tr><td>G</td><td>direct gain from Δf to ESS power, K<sub>VI</sub>(K<sub>P</sub> + K<sub>D</sub>ω<sub>h</sub><sup>μ</sup>)/T<sub>INV</sub></td></tr>
+</table>
+
+<h2>Appendix C. Files and reproducibility</h2>
+<ul>
+  <li>Final results: <code>retune_stage1_paper_range_Kd0/results_20261119_1735_stage2_retuned/</code> (log, CSV tables, figures, tuned <code>stage1_result.mat</code>, <code>stage2_result.mat</code>).</li>
+  <li>Reproduce: in <code>retune_stage1_paper_range_Kd0/</code> run <code>matlab -batch "run_retune"</code> (stage 1) and then <code>matlab -batch "run_stage2_retune"</code> (stage 2, validation, paper comparison, stability map).</li>
+  <li>Other design studies: <code>results_20261119_1549/</code> (unrestricted range) and <code>retune_stage1_paper_range/</code> (paper range with K<sub>D</sub>).</li>
+  <li>Key source files: <code>sim_mg.m</code> (simulator), <code>mg_linearize.m</code> (small-signal model), <code>soc_scheduler.m</code> (stage 2), <code>tune_stage1.m</code>, <code>tune_stage2.m</code>, <code>cost_stage1.m</code>, <code>cost_stage2.m</code>, <code>run_validation.m</code>, <code>compare_paper.m</code>, <code>stability_frozen.m</code>, <code>it2flc_gains.m</code> (OSTIT2F reproduction).</li>
+</ul>
+
+</body>
+</html>

@@ -1,0 +1,136 @@
+<html>
+<head>
+<meta charset="utf-8">
+<title>Two-Stage SOC-Aware Virtual Inertia Controller – Short Report</title>
+<style>
+  body { font-family: Calibri, Arial, sans-serif; font-size: 11pt; color: #1b1f24; }
+  h1 { font-family: Calibri, Arial, sans-serif; font-size: 18pt; color: #1f4e79; margin: 0 0 4pt 0; }
+  h2 { font-family: Calibri, Arial, sans-serif; font-size: 14pt; color: #1f4e79; margin: 14pt 0 6pt 0; border-bottom: 1px solid #1f4e79; }
+  h3 { font-family: Calibri, Arial, sans-serif; font-size: 12pt; color: #1b1f24; margin: 10pt 0 4pt 0; }
+  p { margin: 0 0 6pt 0; }
+  li { margin-bottom: 3pt; }
+  td, th { font-family: Calibri, Arial, sans-serif; font-size: 9.5pt; vertical-align: top; }
+  th { background: #eef3f8; text-align: left; }
+  .cap { font-size: 9pt; color: #5a6270; font-style: italic; text-align: center; margin: 2pt 0 10pt 0; }
+  .eq { font-family: "Cambria Math", Cambria, serif; font-size: 10.5pt; background: #eef3f8; padding: 4pt; margin: 4pt 0 8pt 0; }
+  .sub { font-size: 11pt; color: #5a6270; }
+  .box { background: #eef7f0; border: 1px solid #9fc3a9; padding: 6pt; }
+</style>
+</head>
+<body>
+
+<h1>Two-Stage SOC-Aware Virtual Inertia Controller for an Islanded Microgrid</h1>
+<p class="sub">Short report – comparison with the OSTIT2F-FOPI controller of the base paper – B.Tech project, November 2026</p>
+<p><b>Base paper:</b> M. Sajadinia, “Optimal self-tuning interval type-2 fuzzy-fractional order proportional integral (OSTIT2F-FOPI) controller for inverter-based energy storage systems in islanded microgrids”, <i>Journal of Energy Storage</i> 84 (2024) 110791.</p>
+
+<table border="1" cellspacing="0" cellpadding="6" width="100%" style="border-collapse:collapse; border:1px solid #9fc3a9; background:#eef7f0">
+<tr><td style="font-size:10.5pt; background:#eef7f0">
+<b>Summary.</b> The proposed controller has two stages. <b>Stage 1</b> is a fast fractional-order PI (FOPI) virtual-inertia loop, the same structure as the paper’s. <b>Stage 2</b> is a slow fuzzy scheduler that reads the battery state of charge (SOC); it hands the battery’s steady power over to the thermal unit and keeps the SOC healthy. Both stages were tuned with the paper’s optimizer (EO) and within the paper’s gain range.<br><br>
+In the paper’s four scenarios the proposed controller lowers overshoot and undershoot by about 46 % and IAE by about 42 % compared with the paper’s EO-FOPI benchmark, and it beats the OSTIT2F-FOPI values reported in the paper on every metric. When the battery starts nearly empty or full, the paper’s controllers drive it to its BMS limit and the frequency jumps to −0.16 / +0.20 Hz; the proposed controller keeps the SOC within 0.07–0.93 and the frequency deviation below 0.0015 Hz. Its main drawback is less damping margin than EO-FOPI when the frequency measurement lags.
+</td></tr></table>
+
+<h2>1. Microgrid model (common to both controllers)</h2>
+<p>Both controllers act on the same islanded microgrid as the paper: a thermal unit (governor, turbine, GRC and valve limits) with droop and secondary control, wind and PV units, residential and industrial loads, and an inverter-based ESS that provides virtual inertia. The frequency follows the swing equation Δf = (ΔP<sub>m</sub> + ΔP<sub>W</sub> + ΔP<sub>PV</sub> + ΔP<sub>VI</sub> − ΔP<sub>L</sub>)/(2Hs + D), with H = 0.083 p.u.·s, D = 0.015 p.u./Hz, R = 2.4 Hz/p.u., T<sub>g</sub> = 0.1 s, T<sub>t</sub> = 0.4 s, K<sub>S</sub> = 0.05, T<sub>INV</sub> = 10 s and ESS limits ±0.3 p.u. (paper Table 2).</p>
+<p align="center"><img src="figures/diag_microgrid.png" width="600"></p>
+<p class="cap">Figure 1. Microgrid model. Only the dashed VI block differs between the base paper and the proposed controller.</p>
+
+<h2>2. Base-paper controller (EO-FOPI and OSTIT2F-FOPI)</h2>
+<p><b>Description.</b> A FOPI controller acts on the frequency error, and its output drives a virtual rotor and the ESS:</p>
+<p class="eq">u = (K<sub>P</sub> + K<sub>I</sub>/s<sup>λ</sup>)·(−Δf),    ΔP<sub>VI</sub> = sat<sub>±0.3</sub>{ (K<sub>VI</sub>s + D<sub>VI</sub>)/(1 + sT<sub>INV</sub>) · u }</p>
+<p><b>Working.</b> <i>EO-FOPI</i> (the benchmark) uses fixed gains found by the Equilibrium Optimizer: K<sub>P</sub> = 109.2, K<sub>I</sub> = 131.1, λ = 0.719, K<sub>VI</sub> = 4.86, D<sub>VI</sub> = 4.93. <i>OSTIT2F-FOPI</i> (the paper’s proposal) recomputes K<sub>P</sub> and K<sub>I</sub> at every time step with an interval type-2 fuzzy controller fed by K<sub>E</sub>Δf and K<sub>DE</sub>dΔf/dt (K<sub>E</sub> = 0.533, K<sub>DE</sub> = 0.494, U<sub>P</sub> = 153.8, U<sub>I</sub> = 178.9). The paper tunes with EO (100 particles × 200 iterations) on ITAE alone and does not model battery energy, SOC or BMS limits.</p>
+<p align="center"><img src="figures/diag_base_controller.png" width="600"></p>
+<p class="cap">Figure 2. Base-paper VI controller. EO-FOPI uses fixed K<sub>P</sub>, K<sub>I</sub>; OSTIT2F-FOPI adds the IT2 fuzzy self-tuner.</p>
+<p><b>Note.</b> Implemented with the published parameters, OSTIT2F-FOPI behaves almost exactly like EO-FOPI, both in this project’s model and in an independent Step-1 reproduction. Its reported 21–28 % improvement could not be reproduced, so the paper’s OSTIT2F values are quoted below as <i>paper-reported</i>.</p>
+
+<h2>3. Proposed two-stage controller</h2>
+<p><b>Description.</b> The paper’s controller has two weaknesses. (i) The FOPI integral inside the VI loop is far stronger than the secondary control, so after a load step <b>the battery keeps carrying the load</b> and the thermal unit never takes over. (ii) Nothing reacts to the battery’s SOC. The proposed controller splits the task by time scale:</p>
+<ul>
+  <li><b>Stage 1 (fast, every time step)</b> provides inertia and damping with the same FOPI → virtual rotor → ESS structure as the paper, re-tuned (final K<sub>D</sub> = 0).</li>
+  <li><b>Stage 2 (slow, every 0.1 s, smoothed over 2–30 s)</b> is a Sugeno fuzzy scheduler with inputs SOC and the filtered |Δf|. Its outputs are the gain scaling α<sub>dis</sub>/α<sub>ch</sub>, the ESS→thermal handover gain k<sub>h</sub>, and the SOC-recovery power P<sub>rec</sub>.</li>
+</ul>
+<p align="center"><img src="figures/diag_proposed.png" width="620"></p>
+<p class="cap">Figure 3. Proposed two-stage controller (the measurement-lag block is used only in the robustness tests).</p>
+
+<h3>Working</h3>
+<p class="eq">Stage 1:  u<sub>1</sub> = K<sub>P</sub>e + K<sub>I</sub>s<sup>−λ</sup>e, e = −Δf;   P<sub>c</sub> = (K<sub>VI</sub>s + D<sub>VI</sub>)/(1 + sT<sub>INV</sub>)·u<sub>1</sub> × α<sub>dis</sub> (P<sub>c</sub> ≥ 0) or α<sub>ch</sub> (P<sub>c</sub> &lt; 0)<br>
+ESS:  ΔP<sub>VI</sub> = limit{ P<sub>c</sub> + P<sub>rec</sub>/(1 + sT<sub>INV</sub>) } within ±0.3 p.u. × BMS taper(SOC);   dSOC/dt = −P<sub>e</sub>/E<br>
+Handover:  dΔP<sub>C</sub>/dt = −K<sub>S</sub>βΔf + k<sub>h</sub>(ΔP<sub>VI</sub> − P<sub>rec</sub>)<br>
+Stage 2:  α<sub>dis</sub> = μ<sub>L</sub>·weak + μ<sub>M</sub> + μ<sub>H</sub>·a<sub>hi</sub>;  α<sub>ch</sub> = μ<sub>H</sub>·weak + μ<sub>M</sub> + μ<sub>L</sub>·a<sub>hi</sub>;  k<sub>h</sub> = k<sub>h,min</sub> + (k<sub>h,max</sub> − k<sub>h,min</sub>)(1 − μ<sub>M</sub>)</p>
+<ul>
+  <li><b>Normal SOC</b> (0.33–0.67, μ<sub>M</sub> = 1): α = 1 and k<sub>h</sub> is small (0.0135 s<sup>−1</sup>). Stage 1 alone supports the frequency and the thermal unit slowly takes over the battery’s steady power.</li>
+  <li><b>Low SOC:</b> k<sub>h</sub> rises to 1.51 s<sup>−1</sup>, so the thermal unit takes over quickly. Charging is boosted ×1.5 and, when the frequency is quiet, P<sub>rec</sub> recharges the battery towards 50 %. High SOC is the mirror image.</li>
+  <li><b>Stability:</b> stage 2 is much slower than stage 1, so the loop is checked with stage-2 outputs frozen. It is stable for every α ∈ [0.05, 1.5] and k<sub>h</sub> in range, with damping ζ ≥ 0.10 at a 20 ms measurement lag and ζ ≥ 0.05 at 50 ms. These checks were enforced during tuning.</li>
+</ul>
+
+<p><b>Table 1. Key constants of the proposed controller (final tuned values)</b></p>
+<table border="1" cellspacing="0" cellpadding="4" width="100%" style="border-collapse:collapse; border:1px solid #c9ced6">
+<tr><th>Stage 1</th><th>Value</th><th>Stage 2</th><th>Value</th><th>ESS / BMS (new)</th><th>Value</th></tr>
+<tr><td>K<sub>P</sub>, K<sub>I</sub> (paper: 109, 131)</td><td>200, 200</td><td>SOC breakpoints s<sub>1</sub>, s<sub>2</sub></td><td>0.277, 0.328</td><td>energy E, base S<sub>base</sub></td><td>1 MWh, 20 MW</td></tr>
+<tr><td>fractional order λ (paper: 0.719)</td><td>0.633</td><td>gain scaling a<sub>min</sub>, a<sub>em</sub>, a<sub>hi</sub></td><td>1, 1, 1.5</td><td>efficiency η</td><td>0.95</td></tr>
+<tr><td>K<sub>VI</sub>, D<sub>VI</sub> (paper: 4.86, 4.93)</td><td>5, 5</td><td>handover k<sub>h,min</sub>, k<sub>h,max</sub></td><td>0.0135, 1.514 s<sup>−1</sup></td><td>BMS limits</td><td>SOC 0.05 / 0.95</td></tr>
+<tr><td>K<sub>D</sub> (derivative)</td><td>0</td><td>recovery K<sub>r</sub>, P<sub>rec,max</sub>, dead band</td><td>0.653, 0.03 p.u., ±0.1</td><td>power limits</td><td>±0.3 p.u.</td></tr>
+<tr><td>search range (paper Eq. 32)</td><td>K ≤ 200; K<sub>VI</sub>, D<sub>VI</sub> ≤ 5</td><td>T<sub>s2</sub>, τ<sub>a</sub>, τ<sub>r</sub></td><td>0.1, 2, 30 s</td><td>BMS taper width</td><td>1 % SOC</td></tr>
+</table>
+<p><b>Tuning.</b> Equilibrium Optimizer, as in the paper. Stage 1 (40 × 60) minimises ITAE + 0.2·ITAE(RoCoF) + 0.05·ESS energy over Scenarios I and IV. Stage 2 (30 × 50, stage 1 frozen) minimises ITAE, battery throughput, SOC violations and BMS hits over the low-SOC, high-SOC and Scenario IV cases. Candidates that violate the stability checks are rejected.</p>
+
+<h2>4. Results</h2>
+<p>All controllers were simulated in the same MATLAB model. Its EO-FOPI agrees with the paper’s within 7–12 % on IAE and 7–15 % on undershoot (overshoot differs by 17–34 %), so the comparison gives both absolute values and the change relative to each source’s own EO-FOPI.</p>
+<p><b>Table 2. Paper scenarios I–IV: maximum overshoot (OS), undershoot (US) and IAE (Δf in Hz)</b></p>
+<table border="1" cellspacing="0" cellpadding="3" width="100%" style="border-collapse:collapse; border:1px solid #c9ced6">
+<tr><th width="8%">Scen. (OS / US / IAE)</th><th width="15%">EO-FOPI (paper)</th><th width="15%">OSTIT2F (paper-reported)</th><th width="15%">EO-FOPI (this model)</th><th width="17%">Proposed</th><th width="15%">Proposed vs EO-FOPI (model)</th><th width="15%">Proposed vs OSTIT2F (reported)</th></tr>
+<tr><td>I</td><td>0.00100 / −0.00185 / 0.00722</td><td>0.00077 / −0.00133 / 0.00574</td><td>0.00117 / −0.00197 / 0.00660</td><td><b>0.00063 / −0.00106 / 0.00386</b></td><td>−47 / −46 / −42 %</td><td>−19 / −20 / −33 %</td></tr>
+<tr><td>II</td><td>0.00069 / −0.00154 / 0.00270</td><td>0.00050 / −0.00111 / 0.00213</td><td>0.00089 / −0.00178 / 0.00251</td><td><b>0.00048 / −0.00096 / 0.00143</b></td><td>−46 / −46 / −43 %</td><td>−5 / −14 / −33 %</td></tr>
+<tr><td>III</td><td>0.00043 / −0.00239 / 0.00285</td><td>0.00031 / −0.00173 / 0.00225</td><td>0.00028 / −0.00266 / 0.00252</td><td><b>0.00014 / −0.00143 / 0.00145</b></td><td>−52 / −46 / −42 %</td><td>−56 / −17 / −36 %</td></tr>
+<tr><td>IV</td><td>0.00076 / −0.00162 / 0.00352</td><td>0.00055 / −0.00116 / 0.00280</td><td>0.00089 / −0.00178 / 0.00317</td><td><b>0.00048 / −0.00096 / 0.00180</b></td><td>−46 / −46 / −43 %</td><td>−13 / −18 / −36 %</td></tr>
+</table>
+<p>For comparison, the paper claims −23 to −28 % (OS, US) and −21 % (IAE) for OSTIT2F over EO-FOPI; the proposed controller roughly doubles that. In Scenarios I–IV the SOC stays near 0.5 and stage 2 is idle, so this gain comes from the re-tuned stage 1, obtained with the paper’s FOPI structure and gain range.</p>
+<p align="center"><img src="figures/compare_paper_paper_comparison.png" width="430"></p>
+<p class="cap">Figure 4. Change relative to EO-FOPI (negative = better). Blue: OSTIT2F as reported in the paper; red (≈ 0): OSTIT2F reproduced in this model; yellow: proposed.</p>
+<table border="0" cellspacing="0" cellpadding="0" width="100%"><tr>
+<td align="center"><img src="figures/run_validation_IV.png" width="300"></td>
+<td align="center"><img src="figures/run_validation_S5_lowSOC.png" width="300"></td></tr></table>
+<p class="cap">Figure 5. Left: Scenario IV. Right: low-SOC scenario S5, where the paper’s controllers (and stage 1 alone) hit the BMS limit (top) while the proposed controller stays below 0.001 Hz (middle) and recharges the battery (bottom). “A = O”: EO-FOPI and OSTIT2F give identical curves; “C = D”: stage 2 idle at normal SOC.</p>
+
+<p><b>Table 3. Battery-stress and long-run scenarios (not covered by the paper)</b></p>
+<table border="1" cellspacing="0" cellpadding="4" width="100%" style="border-collapse:collapse; border:1px solid #c9ced6">
+<tr><th width="22%">Scenario</th><th width="39%">Paper’s controllers (EO-FOPI = OSTIT2F)</th><th width="39%">Proposed two-stage</th></tr>
+<tr><td>S5: SOC starts at 0.07</td><td>battery hits BMS limit (0.05) → US −0.160 Hz, IAE 2.47</td><td>SOC 0.07 → 0.11, US −0.00095 Hz, IAE 0.0020, −72 % battery throughput</td></tr>
+<tr><td>S6: SOC starts at 0.93</td><td>battery hits BMS limit (0.95) → OS +0.204 Hz, IAE 4.00</td><td>SOC 0.93 → 0.88, OS 0.00095 Hz, IAE 0.0024</td></tr>
+<tr><td>S7: 30 min random profile</td><td>SOC drifts 0.50 → 0.69, IAE 0.053</td><td>SOC 0.50 → 0.50, IAE 0.030 (−42 %)</td></tr>
+</table>
+
+<p><b>Table 4. Robustness (Scenario IV)</b></p>
+<table border="1" cellspacing="0" cellpadding="4" width="100%" style="border-collapse:collapse; border:1px solid #c9ced6">
+<tr><th width="46%">Test</th><th width="22%">EO-FOPI (paper gains)</th><th width="32%">Proposed</th></tr>
+<tr><td>Measurement lag 20 ms: IAE / damping ζ</td><td>0.00319 / 0.176</td><td>0.00186 / 0.124</td></tr>
+<tr><td>Measurement lag 50 ms: IAE / damping ζ</td><td>0.00372 / 0.095</td><td>0.00245 / 0.065</td></tr>
+<tr><td>±20 % change of H, D, T<sub>g</sub>, T<sub>t</sub>, T<sub>WT</sub>, T<sub>PV</sub>, R; H × 0.5</td><td>–</td><td>IAE within ±2 % of 0.00180</td></tr>
+<tr><td>Faster ESS (T<sub>INV</sub> = 1 s / 0.2 s)</td><td>–</td><td>IAE 0.00095 / 0.00093, no oscillation</td></tr>
+<tr><td>Stability over the whole (α, k<sub>h</sub>) range</td><td>–</td><td>all eigenvalues stable, ζ ≥ 0.10 at 20 ms lag</td></tr>
+</table>
+
+<h2>5. Comparison: merits and demerits</h2>
+<table border="1" cellspacing="0" cellpadding="4" width="100%" style="border-collapse:collapse; border:1px solid #c9ced6">
+<tr><th width="50%">Merits of the proposed controller</th><th width="50%">Demerits of the proposed controller</th></tr>
+<tr><td>
+• ≈ −46 % OS/US and −42 % IAE vs EO-FOPI, with the paper’s optimizer, gain range and FOPI structure; better than the paper-reported OSTIT2F everywhere.<br>
+• SOC-aware: no BMS dropout, SOC kept within 0.07–0.93, less battery wear.<br>
+• The handover removes the permanent battery loading, so the SOC no longer drifts.<br>
+• Stability verified by eigenvalues over the full scheduling range and with up to 50 ms lag; the paper gives no such analysis.<br>
+• Light computation: fixed-gain stage 1 and a small fuzzy table every 0.1 s, with no type-2 inference at every step.</td>
+<td>
+• Less damping than EO-FOPI under measurement lag (ζ 0.124 vs 0.176 at 20 ms).<br>
+• Higher high-frequency gain (100 vs 53 p.u./Hz; all gains at the paper’s limits): more noise-sensitive, needs fast sampling.<br>
+• In Scenarios I–IV the gain comes from re-tuning; the two-stage structure only matters at SOC extremes and over long runs.<br>
+• Needs an SOC measurement and has more parameters (5 + 8) and design effort.<br>
+• Simulation-only; the model’s EO-FOPI overshoot differs from the paper’s by 17–34 %.</td></tr>
+<tr><th>Base paper – merits</th><th>Base paper – demerits</th></tr>
+<tr><td>Simple FOPI structure with only Δf as input; lower loop gain and better lag damping (EO-FOPI); online fuzzy adaptation in principle.</td><td>No battery/SOC/BMS model; the battery carries load until it drops out; the OSTIT2F gain is not reproducible from published data; no stability or delay analysis; type-2 inference every step.</td></tr>
+</table>
+
+<h2>6. Conclusion</h2>
+<p>Within the paper’s own gain range and FOPI structure, the two-stage SOC-aware controller outperforms the paper’s EO-FOPI benchmark by about 46 % in overshoot and undershoot and 42 % in IAE, and beats the OSTIT2F-FOPI values reported in the paper in all four scenarios. Its main contribution is battery awareness: it prevents the BMS dropout and the resulting large frequency deviations that the paper’s controllers cause at low or high SOC, and its stability is verified across its operating range. Its weaker damping under measurement lag and its higher high-frequency gain should be improved before practical use.</p>
+<p style="font-size:9pt; color:#5a6270">Full results, all variables and constants, and reproduction steps are in the full report (Two_Stage_VI_Controller_Report.pdf). Final results folder: retune_stage1_paper_range_Kd0/results_20261119_1735_stage2_retuned.</p>
+
+</body>
+</html>
