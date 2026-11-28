@@ -1,0 +1,236 @@
+
+
+######## tune_smc ########
+Starting parallel pool (parpool) using the 'Processes' profile ...
+Connected to parallel pool with 6 workers.
+EO iter   1/60  best J = 2.10651
+EO iter   2/60  best J = 2.10651
+EO iter   3/60  best J = 2.10651
+EO iter   4/60  best J = 1.75169
+EO iter   5/60  best J = 1.61129
+EO iter   6/60  best J = 1.56765
+EO iter   7/60  best J = 1.50977
+EO iter   8/60  best J = 1.50977
+EO iter   9/60  best J = 1.46401
+EO iter  10/60  best J = 1.28721
+EO iter  11/60  best J = 1.01672
+EO iter  12/60  best J = 1.01672
+EO iter  13/60  best J = 0.932247
+EO iter  14/60  best J = 0.932247
+EO iter  15/60  best J = 0.932247
+EO iter  16/60  best J = 0.932247
+EO iter  17/60  best J = 0.932247
+EO iter  18/60  best J = 0.929346
+EO iter  19/60  best J = 0.929346
+EO iter  20/60  best J = 0.929346
+EO iter  21/60  best J = 0.929346
+EO iter  22/60  best J = 0.924
+EO iter  23/60  best J = 0.910237
+EO iter  24/60  best J = 0.910237
+EO iter  25/60  best J = 0.910237
+EO iter  26/60  best J = 0.910237
+EO iter  27/60  best J = 0.910237
+EO iter  28/60  best J = 0.909243
+EO iter  29/60  best J = 0.909243
+EO iter  30/60  best J = 0.909243
+EO iter  31/60  best J = 0.909243
+EO iter  32/60  best J = 0.909243
+EO iter  33/60  best J = 0.906549
+EO iter  34/60  best J = 0.906236
+EO iter  35/60  best J = 0.902593
+EO iter  36/60  best J = 0.902593
+EO iter  37/60  best J = 0.902593
+EO iter  38/60  best J = 0.902593
+EO iter  39/60  best J = 0.902593
+EO iter  40/60  best J = 0.902593
+EO iter  41/60  best J = 0.902593
+EO iter  42/60  best J = 0.902593
+EO iter  43/60  best J = 0.902593
+EO iter  44/60  best J = 0.902593
+EO iter  45/60  best J = 0.902593
+EO iter  46/60  best J = 0.90246
+EO iter  47/60  best J = 0.902182
+EO iter  48/60  best J = 0.902182
+EO iter  49/60  best J = 0.902182
+EO iter  50/60  best J = 0.902182
+EO iter  51/60  best J = 0.902177
+EO iter  52/60  best J = 0.902171
+EO iter  53/60  best J = 0.902151
+EO iter  54/60  best J = 0.902151
+EO iter  55/60  best J = 0.902151
+EO iter  56/60  best J = 0.902145
+EO iter  57/60  best J = 0.902145
+EO iter  58/60  best J = 0.90214
+EO iter  59/60  best J = 0.90214
+EO iter  60/60  best J = 0.90214
+
+SMC stage-1 tuning finished in 3.6 min, J = 0.9021
+    type: 'smc'
+      Ks: 182.2781
+       c: 1.0000
+     Ksw: 17.7123
+     phi: 0.0011
+     eta: 0.0202
+     Kvi: 5
+     Dvi: 5
+      Tf: 0
+      Kp: 0
+      Ki: 0
+      Kd: 0
+     lam: 1
+      mu: 0
+
+Equivalent PI inside the boundary layer: Kp = 199.99, Ki = 200.00; outside: Kp = 182.28, Ki = 182.29
+Tm =  0 ms: inside BL max Re = -0.01005, zeta = 1.000 | outside BL max Re = -0.01005, zeta = 1.000
+Tm = 20 ms: inside BL max Re = -0.01005, zeta = 0.139 | outside BL max Re = -0.01005, zeta = 0.146
+Tm = 50 ms: inside BL max Re = -0.01005, zeta = 0.083 | outside BL max Re = -0.01005, zeta = 0.087
+Direct df -> ESS gain G = 100.0 p.u./Hz (paper EO-FOPI: 53.1)
+######## tune_smc done in 3.6 min ########
+
+
+######## tune_mpc ########
+Stage-2 envelope check (SMC linear equivalents, alpha = 1):
+  all gates pass for every kh in the MPC candidate set
+EO iter   1/30  best J = 0.983195
+EO iter   2/30  best J = 0.968649
+EO iter   3/30  best J = 0.968649
+EO iter   4/30  best J = 0.968649
+EO iter   5/30  best J = 0.968406
+EO iter   6/30  best J = 0.968406
+EO iter   7/30  best J = 0.968371
+EO iter   8/30  best J = 0.968139
+EO iter   9/30  best J = 0.968139
+EO iter  10/30  best J = 0.96803
+EO iter  11/30  best J = 0.96803
+EO iter  12/30  best J = 0.96803
+EO iter  13/30  best J = 0.96803
+EO iter  14/30  best J = 0.96801
+EO iter  15/30  best J = 0.967781
+EO iter  16/30  best J = 0.967781
+EO iter  17/30  best J = 0.967781
+EO iter  18/30  best J = 0.967781
+EO iter  19/30  best J = 0.967781
+EO iter  20/30  best J = 0.967781
+EO iter  21/30  best J = 0.967781
+EO iter  22/30  best J = 0.967768
+EO iter  23/30  best J = 0.967768
+EO iter  24/30  best J = 0.967768
+EO iter  25/30  best J = 0.967742
+EO iter  26/30  best J = 0.967742
+EO iter  27/30  best J = 0.967742
+EO iter  28/30  best J = 0.967737
+EO iter  29/30  best J = 0.967737
+EO iter  30/30  best J = 0.967737
+
+MPC stage-2 tuning finished in 5.9 min, J = 0.9677
+Weights: w_soc = 0.1, w_ess = 0.007434, w_kh = 0.5828, w_pr = 0.01193 (w_lim = 100 fixed)
+######## tune_mpc done in 5.9 min ########
+
+
+######## run_validation_smc_mpc ########
+       Scenario                 Controller                   OS            US            IAE         ITAE      maxRoCoF     SOCmin     SOCmax      SOCend     Throughput_MWh    t_out_20_80_s    Unstable
+    ______________    _______________________________    __________    ___________    _________    ________    ________    ________    _______    ________    ______________    _____________    ________
+
+    {'I'         }    {'A: EO-FOPI (paper)'         }     0.0011733      -0.001979    0.0066012     0.25485    0.66866      0.49456    0.50989     0.50784       0.031187              0          false  
+    {'I'         }    {'O: OSTIT2F-FOPI (paper)'    }     0.0011754      -0.001977    0.0066003     0.25484    0.66866      0.49456    0.50989     0.50784       0.031187              0          false  
+    {'I'         }    {'F: FOPI + fuzzy (previous)' }     0.0006283     -0.0010647    0.0038571     0.14981    0.66866      0.49491    0.50791     0.50263       0.030474              0          false  
+    {'I'         }    {'C: SMC + fixed handover'    }    0.00064822     -0.0010955    0.0048335     0.18709    0.66866      0.49482    0.50808     0.50361       0.030647              0          false  
+    {'I'         }    {'D: SMC + MPC (this variant)'}    0.00064751     -0.0010955    0.0048296     0.18564    0.66866      0.49487    0.50681     0.49909       0.029891              0          false  
+    {'II'        }    {'A: EO-FOPI (paper)'         }    0.00089338     -0.0017799    0.0025115     0.04125     0.6024      0.49994    0.52467     0.52467       0.026093              0          false  
+    {'II'        }    {'O: OSTIT2F-FOPI (paper)'    }    0.00089295      -0.001774    0.0025111    0.041245     0.6024      0.49994    0.52467     0.52467       0.026093              0          false  
+    {'II'        }    {'F: FOPI + fuzzy (previous)' }    0.00047895    -0.00095912    0.0014262    0.022848     0.6024      0.49994    0.51739     0.51739       0.018435              0          false  
+    {'II'        }    {'C: SMC + fixed handover'    }    0.00049368    -0.00098893    0.0018662    0.032221     0.6024      0.49994    0.51899     0.51899       0.020119              0          false  
+    {'II'        }    {'D: SMC + MPC (this variant)'}    0.00049367    -0.00098796    0.0019108    0.032535    0.60239      0.49994    0.51194     0.51194       0.015419              0          false  
+    {'III'       }    {'A: EO-FOPI (paper)'         }    0.00028218     -0.0026639    0.0025192    0.042859    0.90359      0.49537    0.50005      0.4969        0.01231              0          false  
+    {'III'       }    {'O: OSTIT2F-FOPI (paper)'    }    0.00028186     -0.0026603    0.0025175    0.042855    0.90359      0.49537    0.50005      0.4969        0.01231              0          false  
+    {'III'       }    {'F: FOPI + fuzzy (previous)' }    0.00013594     -0.0014358    0.0014507    0.025819    0.90359      0.49605    0.50106     0.49787       0.012053              0          false  
+    {'III'       }    {'C: SMC + fixed handover'    }    0.00025481     -0.0015077    0.0018325    0.031535    0.90359      0.49589    0.50085     0.49769       0.012134              0          false  
+    {'III'       }    {'D: SMC + MPC (this variant)'}    0.00025559     -0.0015077    0.0018186    0.030849    0.90359      0.49602    0.50125     0.49819       0.012197              0          false  
+    {'IV'        }    {'A: EO-FOPI (paper)'         }    0.00089447     -0.0017839    0.0031648     0.13271     0.6024      0.49476    0.51219     0.51219       0.030119              0          false  
+    {'IV'        }    {'O: OSTIT2F-FOPI (paper)'    }    0.00089405     -0.0017815    0.0031642     0.13271     0.6024      0.49476    0.51219     0.51219       0.030119              0          false  
+    {'IV'        }    {'F: FOPI + fuzzy (previous)' }    0.00048053    -0.00095963    0.0018015    0.075715     0.6024      0.49469    0.50949     0.50918       0.026959              0          false  
+    {'IV'        }    {'C: SMC + fixed handover'    }    0.00049341    -0.00098798    0.0023466    0.098226     0.6024      0.49468    0.50992     0.50991       0.027326              0          false  
+    {'IV'        }    {'D: SMC + MPC (this variant)'}    0.00049399    -0.00098762    0.0023017    0.096086     0.6024      0.49436    0.50868     0.50824       0.026951              0          false  
+    {'S5_lowSOC' }    {'A: EO-FOPI (paper)'         }    0.00053873       -0.15996       2.4677       710.7     0.6024     0.050109    0.14225    0.050109        0.16359            300          false  
+    {'S5_lowSOC' }    {'O: OSTIT2F-FOPI (paper)'    }    0.00053888       -0.15996       2.4677       710.7     0.6024     0.050109    0.14225    0.050109        0.16359            300          false  
+    {'S5_lowSOC' }    {'F: FOPI + fuzzy (previous)' }    0.00026008    -0.00095382    0.0019646     0.12188     0.6024         0.07    0.11259     0.11259       0.045822            300          false  
+    {'S5_lowSOC' }    {'C: SMC + fixed handover'    }    0.00034507        -0.1307       2.4528      574.47     0.6024         0.05    0.10642        0.05       0.091934            300          false  
+    {'S5_lowSOC' }    {'D: SMC + MPC (this variant)'}    0.00034483    -0.00098847     0.003037     0.24085     0.6024         0.07    0.11568     0.11568       0.062221            300          false  
+    {'S6_highSOC'}    {'A: EO-FOPI (paper)'         }        0.2037     -0.0026775       4.0023      938.63    0.90359        0.892       0.95        0.95        0.09716            300          false  
+    {'S6_highSOC'}    {'O: OSTIT2F-FOPI (paper)'    }        0.2037     -0.0026737       4.0023      938.63    0.90359        0.892       0.95        0.95        0.09716            300          false  
+    {'S6_highSOC'}    {'F: FOPI + fuzzy (previous)' }    0.00095383     -0.0014064    0.0023717     0.12226    0.90359      0.88252       0.93     0.88252       0.046016            300          false  
+    {'S6_highSOC'}    {'C: SMC + fixed handover'    }       0.17678     -0.0015138       3.1406      672.12    0.90359      0.90183       0.95        0.95       0.077472            300          false  
+    {'S6_highSOC'}    {'D: SMC + MPC (this variant)'}     0.0009882     -0.0015138    0.0033007     0.24337    0.90359      0.88944       0.93     0.88944       0.052276            300          false  
+    {'S7_long'   }    {'A: EO-FOPI (paper)'         }     0.0020186     -0.0023635     0.052749      42.308    0.79768      0.49342    0.69209     0.69209        0.44757              0          false  
+    {'S7_long'   }    {'O: OSTIT2F-FOPI (paper)'    }      0.002023     -0.0023581     0.052749      42.309    0.79768      0.49342    0.69209     0.69209        0.44757              0          false  
+    {'S7_long'   }    {'F: FOPI + fuzzy (previous)' }     0.0010841      -0.001272     0.030382      24.355    0.79768       0.4748    0.51912     0.50344        0.39909              0          false  
+    {'S7_long'   }    {'C: SMC + fixed handover'    }     0.0011177     -0.0013197     0.038845      30.981    0.79768      0.47669    0.52191     0.50752        0.40815              0          false  
+    {'S7_long'   }    {'D: SMC + MPC (this variant)'}     0.0011173     -0.0013183     0.038705      30.875    0.79768      0.46912    0.52262     0.49632        0.41279              0          false  
+
+
+Parameter sensitivity, Scenario IV, SMC + MPC (IAE):
+  H     -20%: 0.00230   nominal: 0.00230   +20%: 0.00230
+  D     -20%: 0.00230   nominal: 0.00230   +20%: 0.00230
+  Tg    -20%: 0.00230   nominal: 0.00230   +20%: 0.00230
+  Tt    -20%: 0.00230   nominal: 0.00230   +20%: 0.00230
+  Twt   -20%: 0.00236   nominal: 0.00230   +20%: 0.00226
+  Tpv   -20%: 0.00233   nominal: 0.00230   +20%: 0.00228
+  R     -20%: 0.00230   nominal: 0.00230   +20%: 0.00230
+  H x 0.5: IAE 0.00230, US -0.00099
+
+Measurement lag, Scenario IV (IAE, limit cycle, zeta of linear equivalent):
+  Tm =  0 ms | EO-FOPI  0.00317 (LC 0, zeta 1.000) | FOPI+fuzzy  0.00180 (LC 0, zeta 0.995) | SMC+MPC  0.00230 (LC 0, zeta 1.000)
+  Tm = 10 ms | EO-FOPI  0.00317 (LC 0, zeta 0.263) | FOPI+fuzzy  0.00181 (LC 0, zeta 0.187) | SMC+MPC  0.00230 (LC 0, zeta 0.200)
+  Tm = 20 ms | EO-FOPI  0.00319 (LC 0, zeta 0.176) | FOPI+fuzzy  0.00186 (LC 0, zeta 0.124) | SMC+MPC  0.00234 (LC 0, zeta 0.139)
+  Tm = 50 ms | EO-FOPI  0.00372 (LC 0, zeta 0.095) | FOPI+fuzzy  0.00245 (LC 0, zeta 0.065) | SMC+MPC  0.00270 (LC 0, zeta 0.083)
+
+ESS time constant, Scenario IV, SMC + MPC (IAE, limit cycle):
+  Tinv = 10.0 s (dt = 2.0e-04 s) | IAE 0.00230, US -0.00099, LC 0
+  Tinv =  1.0 s (dt = 3.3e-05 s) | IAE 0.00045, US -0.00010, LC 0
+  Tinv =  0.2 s (dt = 6.6e-06 s) | IAE 0.00044, US -0.00004, LC 0
+######## run_validation_smc_mpc done in 3.5 min ########
+
+
+######## compare_paper_smc_mpc ########
+Like-for-like comparison with the base paper (dt = 0.2 ms)
+    Scenario        Source                 Controller                 OS            US            IAE         ITAE      OS_pct_vs_EO    US_pct_vs_EO    IAE_pct_vs_EO
+    ________    ______________    ____________________________    __________    ___________    _________    ________    ____________    ____________    _____________
+
+    {'I'  }     {'Paper'     }    {'EO-FOPI'                 }         0.001       -0.00185      0.00722         NaN             0               0                0  
+    {'I'  }     {'Paper'     }    {'OSTIT2F-FOPI'            }       0.00077       -0.00133      0.00574         NaN           -23         -28.108          -20.499  
+    {'I'  }     {'This model'}    {'EO-FOPI'                 }     0.0011712     -0.0019737    0.0066034     0.25493             0               0                0  
+    {'I'  }     {'This model'}    {'OSTIT2F-FOPI'            }     0.0011731     -0.0019716    0.0066025     0.25493       0.16446        -0.10584        -0.012892  
+    {'I'  }     {'This model'}    {'FOPI + fuzzy (previous)' }    0.00062639     -0.0010603    0.0038598     0.14992       -46.516         -46.281          -41.548  
+    {'I'  }     {'This model'}    {'SMC + MPC (this variant)'}    0.00064703     -0.0010934    0.0048287     0.18561       -44.753         -44.601          -26.876  
+    {'II' }     {'Paper'     }    {'EO-FOPI'                 }       0.00069       -0.00154       0.0027         NaN             0               0                0  
+    {'II' }     {'Paper'     }    {'OSTIT2F-FOPI'            }        0.0005       -0.00111      0.00213         NaN       -27.536         -27.922          -21.111  
+    {'II' }     {'This model'}    {'EO-FOPI'                 }    0.00089106     -0.0017752    0.0025124    0.041268             0               0                0  
+    {'II' }     {'This model'}    {'OSTIT2F-FOPI'            }     0.0008908     -0.0017699    0.0025119    0.041263     -0.029543        -0.30032        -0.018486  
+    {'II' }     {'This model'}    {'FOPI + fuzzy (previous)' }      0.000477    -0.00095523    0.0014273    0.022868       -46.468         -46.191          -43.189  
+    {'II' }     {'This model'}    {'SMC + MPC (this variant)'}    0.00049278    -0.00098616    0.0019104    0.032531       -44.697         -44.448           -23.96  
+    {'III'}     {'Paper'     }    {'EO-FOPI'                 }       0.00043       -0.00239      0.00285         NaN             0               0                0  
+    {'III'}     {'Paper'     }    {'OSTIT2F-FOPI'            }       0.00031       -0.00173      0.00225         NaN       -27.907         -27.615          -21.053  
+    {'III'}     {'This model'}    {'EO-FOPI'                 }    0.00028234     -0.0026561    0.0025201    0.042873             0               0                0  
+    {'III'}     {'This model'}    {'OSTIT2F-FOPI'            }    0.00028202     -0.0026524    0.0025184    0.042869      -0.11171        -0.13981        -0.067965  
+    {'III'}     {'This model'}    {'FOPI + fuzzy (previous)' }     0.0001361     -0.0014294    0.0014517    0.025836       -51.796         -46.183          -42.395  
+    {'III'}     {'This model'}    {'SMC + MPC (this variant)'}    0.00025549     -0.0015042    0.0018182    0.030847       -9.5102         -43.366          -27.851  
+    {'IV' }     {'Paper'     }    {'EO-FOPI'                 }       0.00076       -0.00162      0.00352         NaN             0               0                0  
+    {'IV' }     {'Paper'     }    {'OSTIT2F-FOPI'            }       0.00055       -0.00116       0.0028         NaN       -27.632         -28.395          -20.455  
+    {'IV' }     {'This model'}    {'EO-FOPI'                 }    0.00089215     -0.0017793     0.003166     0.13276             0               0                0  
+    {'IV' }     {'This model'}    {'OSTIT2F-FOPI'            }     0.0008919     -0.0017769    0.0031654     0.13276     -0.028389        -0.13676        -0.019925  
+    {'IV' }     {'This model'}    {'FOPI + fuzzy (previous)' }    0.00047859    -0.00095574    0.0018029    0.075771       -46.356         -46.286          -43.056  
+    {'IV' }     {'This model'}    {'SMC + MPC (this variant)'}     0.0004931    -0.00098583    0.0023014    0.096075        -44.73         -44.595           -27.31  
+
+######## compare_paper_smc_mpc done in 0.8 min ########
+
+
+######## stability_frozen_smc_mpc ########
+Worst case over kh in [0.010, 1.500] (alpha = 1): max Re(eig) and min damping ratio
+ Tm (ms) |  SMC in BL    zeta | SMC out BL    zeta |   EO paper    zeta
+       0 |   -0.01005   0.542 |   -0.01005   0.542 |   -0.00173   0.542
+      10 |   -0.01005   0.200 |   -0.01005   0.210 |   -0.00173   0.263
+      20 |   -0.01005   0.139 |   -0.01005   0.146 |   -0.00173   0.176
+      50 |   -0.01005   0.083 |   -0.01005   0.087 |   -0.00173   0.095
+######## stability_frozen_smc_mpc done in 0.0 min ########
+
+All done. Results in C:\Users\aryan\Downloads\matlab project\smc_mpc_variant\results_20261128_1832
