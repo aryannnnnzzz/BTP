@@ -2,11 +2,31 @@
 
 Separate study. Nothing outside this folder was changed. Same plant, scenarios (I–IV, S5, S6, S7), battery/SOC/BMS model, metrics, optimizer (EO), gain range (paper Eq. 32) and robustness checks as the final FOPI + fuzzy design (`retune_stage1_paper_range_Kd0`).
 
-## Run
-```
-matlab -batch "run_smc_mpc"
-```
-from this folder. Results go to `results_<date>/`. The run takes about 15 minutes.
+## How to run (in this order)
+
+Run everything **from this folder** (`smc_mpc_variant`).
+- **Terminal:** `cd` into this folder, then use the commands below.
+- **MATLAB desktop:** make this folder the current folder, then type only the name (e.g. `run_smc_mpc`).
+
+You only ever run the three files at the top of this folder (`run_*.m`). Never run the files inside `code/` directly; the run files call them.
+
+| Order | File to run | Command | What it does | Time | Output folder |
+|---|---|---|---|---|---|
+| **1** | `run_smc_mpc.m` | `matlab -batch "run_smc_mpc"` | **Full run.** Tunes stage 1 (SMC), then stage 2 (MPC), saves them as `stage1_smc.mat` and `stage2_mpc.mat`, then runs validation, the paper comparison and the stability map | ~15 min | `results_<date>/` |
+| **2** | `run_smc_mpc_results.m` | `matlab -batch "run_smc_mpc_results"` | **Results only.** Reuses the tuned `stage1_smc.mat` + `stage2_mpc.mat` (no retuning) and makes the base paper vs SMC + MPC tables and figures | ~5 min | `results_<date>_vs_paper/` |
+| **2b** | `show_all_smc_mpc.m` | type `show_all_smc_mpc` in the **MATLAB desktop** | **Same results as step 2, but shown as MATLAB figure windows** (all scenarios; nothing closed, no PNGs). Tables print in the Command Window | ~5 min | none (on screen) |
+| **3** | `run_peak_zoom.m` | `matlab -batch "run_peak_zoom"` | **Optional.** Zoomed close-up images of the frequency peaks after every step (2 s and 100 ms windows), with peak values marked, for the base paper vs SMC + MPC | ~5–10 min | `results_<date>_peak_zoom/` |
+
+**Notes:**
+- **Step 1 is only needed once.** It has already been run, so `stage1_smc.mat` and `stage2_mpc.mat` exist. To just get the results again, start at step 2.
+- **Steps 2 and 3 need the two `.mat` files from step 1.** If they're missing, run step 1 first.
+- **Rerunning step 1 retunes the controller** and overwrites `stage1_smc.mat` and `stage2_mpc.mat`. Copies of each run's versions stay in its results folder.
+- **Every run makes a new time-stamped results folder** and never deletes older ones. Figures are saved as `.png` there; they are not shown on screen.
+
+**Results already produced:**
+- `results_20261128_1832/`: step 1 (tuning + first five-controller comparison)
+- `results_20261128_1909_vs_paper/`: step 2 (base paper vs SMC + MPC); **use this one**
+- `results_20261129_0029_peak_zoom/`: step 3, **incomplete** (that run was stopped part-way); rerun step 3 to get the full set
 
 ## Stage 1 – sliding mode control (replaces the FOPI)
 - Sliding surface (integral type): `s = e + c·∫e dt`, with `e = −Δf`.
@@ -25,9 +45,12 @@ from this folder. Results go to `results_<date>/`. The run takes about 15 minute
 - No toolbox needed. Files: `code/mpc_defaults.m`, `code/mpc_scheduler.m`, `code/vec2mpc.m`, `code/cost_mpc.m`, `code/tune_mpc.m`, and the MPC branch in `code/sim_mg.m`.
 
 ## Validation
-`code/run_validation_smc_mpc.m`, `code/compare_paper_smc_mpc.m` and `code/stability_frozen_smc_mpc.m` compare five controllers:
+`code/run_validation_smc_mpc.m`, `code/compare_paper_smc_mpc.m` and `code/stability_frozen_smc_mpc.m` compare the base paper with SMC + MPC:
 - A: EO-FOPI (paper)
 - O: OSTIT2F-FOPI (paper)
-- F: FOPI + fuzzy, the previous final design (from `reference/`)
-- C: SMC with a fixed handover
-- D: SMC + MPC (this variant)
+- D: SMC + MPC (proposed)
+
+To regenerate these results from the already-tuned controller, without retuning, run `matlab -batch "run_smc_mpc_results"`. The output goes to `results_<date>_vs_paper/`.
+
+- **Current results:** `results_20261128_1909_vs_paper/`.
+- **Earlier five-controller run:** `results_20261128_1832/`. It also compared the previous FOPI + fuzzy design and SMC with a fixed handover. Its scripts are kept in `code_backup_with_fuzzy_row/`.

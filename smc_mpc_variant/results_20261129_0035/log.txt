@@ -1,0 +1,98 @@
+
+
+######## tune_smc ########
+Starting parallel pool (parpool) using the 'Processes' profile ...
+Connected to parallel pool with 6 workers.
+EO iter   1/60  best J = 2.10651
+EO iter   2/60  best J = 2.10651
+EO iter   3/60  best J = 2.10651
+EO iter   4/60  best J = 1.75169
+EO iter   5/60  best J = 1.61129
+EO iter   6/60  best J = 1.56765
+EO iter   7/60  best J = 1.50977
+EO iter   8/60  best J = 1.50977
+EO iter   9/60  best J = 1.46401
+EO iter  10/60  best J = 1.28721
+EO iter  11/60  best J = 1.01672
+EO iter  12/60  best J = 1.01672
+EO iter  13/60  best J = 0.932247
+EO iter  14/60  best J = 0.932247
+EO iter  15/60  best J = 0.932247
+EO iter  16/60  best J = 0.932247
+EO iter  17/60  best J = 0.932247
+EO iter  18/60  best J = 0.929346
+EO iter  19/60  best J = 0.929346
+EO iter  20/60  best J = 0.929346
+EO iter  21/60  best J = 0.929346
+EO iter  22/60  best J = 0.924
+EO iter  23/60  best J = 0.910237
+EO iter  24/60  best J = 0.910237
+EO iter  25/60  best J = 0.910237
+EO iter  26/60  best J = 0.910237
+EO iter  27/60  best J = 0.910237
+EO iter  28/60  best J = 0.909243
+EO iter  29/60  best J = 0.909243
+EO iter  30/60  best J = 0.909243
+EO iter  31/60  best J = 0.909243
+EO iter  32/60  best J = 0.909243
+EO iter  33/60  best J = 0.906549
+EO iter  34/60  best J = 0.906236
+EO iter  35/60  best J = 0.902593
+EO iter  36/60  best J = 0.902593
+EO iter  37/60  best J = 0.902593
+EO iter  38/60  best J = 0.902593
+EO iter  39/60  best J = 0.902593
+EO iter  40/60  best J = 0.902593
+EO iter  41/60  best J = 0.902593
+EO iter  42/60  best J = 0.902593
+EO iter  43/60  best J = 0.902593
+EO iter  44/60  best J = 0.902593
+EO iter  45/60  best J = 0.902593
+EO iter  46/60  best J = 0.90246
+EO iter  47/60  best J = 0.902182
+EO iter  48/60  best J = 0.902182
+EO iter  49/60  best J = 0.902182
+EO iter  50/60  best J = 0.902182
+EO iter  51/60  best J = 0.902177
+EO iter  52/60  best J = 0.902171
+EO iter  53/60  best J = 0.902151
+EO iter  54/60  best J = 0.902151
+EO iter  55/60  best J = 0.902151
+EO iter  56/60  best J = 0.902145
+EO iter  57/60  best J = 0.902145
+EO iter  58/60  best J = 0.90214
+EO iter  59/60  best J = 0.90214
+EO iter  60/60  best J = 0.90214
+
+SMC stage-1 tuning finished in 6.3 min, J = 0.9021
+    type: 'smc'
+      Ks: 182.2781
+       c: 1.0000
+     Ksw: 17.7123
+     phi: 0.0011
+     eta: 0.0202
+     Kvi: 5
+     Dvi: 5
+      Tf: 0
+      Kp: 0
+      Ki: 0
+      Kd: 0
+     lam: 1
+      mu: 0
+
+Equivalent PI inside the boundary layer: Kp = 199.99, Ki = 200.00; outside: Kp = 182.28, Ki = 182.29
+Tm =  0 ms: inside BL max Re = -0.01005, zeta = 1.000 | outside BL max Re = -0.01005, zeta = 1.000
+Tm = 20 ms: inside BL max Re = -0.01005, zeta = 0.139 | outside BL max Re = -0.01005, zeta = 0.146
+Tm = 50 ms: inside BL max Re = -0.01005, zeta = 0.083 | outside BL max Re = -0.01005, zeta = 0.087
+Direct df -> ESS gain G = 100.0 p.u./Hz (paper EO-FOPI: 53.1)
+######## tune_smc done in 6.4 min ########
+
+
+######## tune_mpc ########
+Stage-2 envelope check (SMC linear equivalents, alpha = 1):
+  all gates pass for every kh in the MPC candidate set
+EO iter   1/30  best J = 0.983195
+EO iter   2/30  best J = 0.968649
+EO iter   3/30  best J = 0.968649
+<a href="matlab: opentoline('C:\Program Files\MATLAB\R2024b\toolbox\parallel\cluster\+parallel\+internal\+parfor\ParforEngine.m',215,1)">215 </a>                    parallel.internal.pool.yield();
+if system_dependent('IsDebugMode')==1, dbquit; end

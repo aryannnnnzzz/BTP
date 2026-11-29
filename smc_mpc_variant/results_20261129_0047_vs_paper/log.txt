@@ -1,0 +1,20 @@
+SMC stage 1 (tuned, unchanged):
+    type: 'smc'
+      Ks: 182.2781
+       c: 1.0000
+     Ksw: 17.7123
+     phi: 0.0011
+     eta: 0.0202
+     Kvi: 5
+     Dvi: 5
+      Tf: 0
+      Kp: 0
+      Ki: 0
+      Kd: 0
+     lam: 1
+      mu: 0
+
+MPC stage 2 weights: w_soc = 0.1, w_ess = 0.007434, w_kh = 0.5828, w_pr = 0.01193
+
+
+######## run_validation_smc_mpc ########

@@ -1,15 +1,11 @@
-%% RUN_VALIDATION_SMC_MPC  Same validation suite as the final design, for SMC + MPC.
+%% RUN_VALIDATION_SMC_MPC  Validation suite: base paper vs SMC + MPC.
 %  Controllers:
 %   A  EO-FOPI, paper gains, no handover                 (base-paper benchmark)
 %   O  OSTIT2F-FOPI, paper Table 5, no handover          (base-paper proposed)
-%   F  FOPI + fuzzy stage 2 (previous final design)      (reference, from the reference folder)
-%   C  SMC stage 1 + fixed minimum handover, no stage 2  (effect of SMC alone)
-%   D  SMC stage 1 + MPC stage 2                         (this variant)
+%   D  SMC stage 1 + MPC stage 2                         (proposed)
 clear; clc; close all;
 P  = mg_params();
 load('stage1_smc.mat', 'C1');  load('stage2_mpc.mat', 'S2');
-R1 = load(fullfile('reference', 'fopi_fuzzy_stage1.mat'), 'C1');  CF = R1.C1;
-R2 = load(fullfile('reference', 'fopi_fuzzy_stage2.mat'), 'S2');  SF = R2.S2;
 
 base = sim_options();  base.dt = 5e-4;  base.decim = 40;
 Cp = ctrl_presets('eo_fopi');  Cp.Tf = 0;
@@ -18,9 +14,7 @@ Co = ctrl_presets('ostit2f');  Co.Tf = 0;
 ctrl = struct('name', {}, 'C', {}, 'S', {}, 'kh', {});
 ctrl(1).name = 'A: EO-FOPI (paper)';        ctrl(1).C = Cp; ctrl(1).S = [];  ctrl(1).kh = 0;
 ctrl(2).name = 'O: OSTIT2F-FOPI (paper)';   ctrl(2).C = Co; ctrl(2).S = [];  ctrl(2).kh = 0;
-ctrl(3).name = 'F: FOPI + fuzzy (previous)'; ctrl(3).C = CF; ctrl(3).S = SF; ctrl(3).kh = 0;
-ctrl(4).name = 'C: SMC + fixed handover';   ctrl(4).C = C1; ctrl(4).S = [];  ctrl(4).kh = S2.kh_set(1);
-ctrl(5).name = 'D: SMC + MPC (this variant)'; ctrl(5).C = C1; ctrl(5).S = S2; ctrl(5).kh = 0;
+ctrl(3).name = 'D: SMC + MPC (proposed)';   ctrl(3).C = C1; ctrl(3).S = S2;  ctrl(3).kh = 0;
 
 scen = {'I','II','III','IV','S5_lowSOC','S6_highSOC','S7_long'};
 rows = {};
@@ -102,13 +96,12 @@ fprintf('\nMeasurement lag, Scenario IV (IAE, limit cycle, zeta of linear equiva
 for Tm = [0 0.01 0.02 0.05]
     o = fine;  o.Tm = Tm;
     rp = sim_mg(P, Cp, [], sc4, o);
-    rf = sim_mg(P, CF, SF, sc4, o);
+    ro = sim_mg(P, Co, [], sc4, o);
     rd = sim_mg(P, C1, S2, sc4, o);
     zp = loop_margin(P, Cp, 1, 0, Tm, base);
-    zf = loop_margin(P, CF, 1, SF.kh_min, Tm, base);
     zd = loop_margin(P, Le, 1, S2.kh_set(1), Tm, base);
-    fprintf('  Tm = %2.0f ms | EO-FOPI %8.5f (LC %d, zeta %.3f) | FOPI+fuzzy %8.5f (LC %d, zeta %.3f) | SMC+MPC %8.5f (LC %d, zeta %.3f)\n', ...
-            1e3*Tm, rp.J.IAE, lc(rp), zp, rf.J.IAE, lc(rf), zf, rd.J.IAE, lc(rd), zd);
+    fprintf('  Tm = %2.0f ms | EO-FOPI %8.5f (LC %d, zeta %.3f) | OSTIT2F-FOPI %8.5f (LC %d) | SMC+MPC %8.5f (LC %d, zeta %.3f)\n', ...
+            1e3*Tm, rp.J.IAE, lc(rp), zp, ro.J.IAE, lc(ro), rd.J.IAE, lc(rd), zd);
 end
 
 % ---------- ESS time constant ----------

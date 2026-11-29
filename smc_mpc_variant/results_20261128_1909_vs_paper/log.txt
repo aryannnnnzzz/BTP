@@ -1,0 +1,108 @@
+SMC stage 1 (tuned, unchanged):
+    type: 'smc'
+      Ks: 182.2781
+       c: 1.0000
+     Ksw: 17.7123
+     phi: 0.0011
+     eta: 0.0202
+     Kvi: 5
+     Dvi: 5
+      Tf: 0
+      Kp: 0
+      Ki: 0
+      Kd: 0
+     lam: 1
+      mu: 0
+
+MPC stage 2 weights: w_soc = 0.1, w_ess = 0.007434, w_kh = 0.5828, w_pr = 0.01193
+
+
+######## run_validation_smc_mpc ########
+       Scenario               Controller                 OS            US            IAE         ITAE      maxRoCoF     SOCmin     SOCmax      SOCend     Throughput_MWh    t_out_20_80_s    Unstable
+    ______________    ___________________________    __________    ___________    _________    ________    ________    ________    _______    ________    ______________    _____________    ________
+
+    {'I'         }    {'A: EO-FOPI (paper)'     }     0.0011733      -0.001979    0.0066012     0.25485    0.66866      0.49456    0.50989     0.50784       0.031187              0          false  
+    {'I'         }    {'O: OSTIT2F-FOPI (paper)'}     0.0011754      -0.001977    0.0066003     0.25484    0.66866      0.49456    0.50989     0.50784       0.031187              0          false  
+    {'I'         }    {'D: SMC + MPC (proposed)'}    0.00064751     -0.0010955    0.0048296     0.18564    0.66866      0.49487    0.50681     0.49909       0.029891              0          false  
+    {'II'        }    {'A: EO-FOPI (paper)'     }    0.00089338     -0.0017799    0.0025115     0.04125     0.6024      0.49994    0.52467     0.52467       0.026093              0          false  
+    {'II'        }    {'O: OSTIT2F-FOPI (paper)'}    0.00089295      -0.001774    0.0025111    0.041245     0.6024      0.49994    0.52467     0.52467       0.026093              0          false  
+    {'II'        }    {'D: SMC + MPC (proposed)'}    0.00049367    -0.00098796    0.0019108    0.032535    0.60239      0.49994    0.51194     0.51194       0.015419              0          false  
+    {'III'       }    {'A: EO-FOPI (paper)'     }    0.00028218     -0.0026639    0.0025192    0.042859    0.90359      0.49537    0.50005      0.4969        0.01231              0          false  
+    {'III'       }    {'O: OSTIT2F-FOPI (paper)'}    0.00028186     -0.0026603    0.0025175    0.042855    0.90359      0.49537    0.50005      0.4969        0.01231              0          false  
+    {'III'       }    {'D: SMC + MPC (proposed)'}    0.00025559     -0.0015077    0.0018186    0.030849    0.90359      0.49602    0.50125     0.49819       0.012197              0          false  
+    {'IV'        }    {'A: EO-FOPI (paper)'     }    0.00089447     -0.0017839    0.0031648     0.13271     0.6024      0.49476    0.51219     0.51219       0.030119              0          false  
+    {'IV'        }    {'O: OSTIT2F-FOPI (paper)'}    0.00089405     -0.0017815    0.0031642     0.13271     0.6024      0.49476    0.51219     0.51219       0.030119              0          false  
+    {'IV'        }    {'D: SMC + MPC (proposed)'}    0.00049399    -0.00098762    0.0023017    0.096086     0.6024      0.49436    0.50868     0.50824       0.026951              0          false  
+    {'S5_lowSOC' }    {'A: EO-FOPI (paper)'     }    0.00053873       -0.15996       2.4677       710.7     0.6024     0.050109    0.14225    0.050109        0.16359            300          false  
+    {'S5_lowSOC' }    {'O: OSTIT2F-FOPI (paper)'}    0.00053888       -0.15996       2.4677       710.7     0.6024     0.050109    0.14225    0.050109        0.16359            300          false  
+    {'S5_lowSOC' }    {'D: SMC + MPC (proposed)'}    0.00034483    -0.00098847     0.003037     0.24085     0.6024         0.07    0.11568     0.11568       0.062221            300          false  
+    {'S6_highSOC'}    {'A: EO-FOPI (paper)'     }        0.2037     -0.0026775       4.0023      938.63    0.90359        0.892       0.95        0.95        0.09716            300          false  
+    {'S6_highSOC'}    {'O: OSTIT2F-FOPI (paper)'}        0.2037     -0.0026737       4.0023      938.63    0.90359        0.892       0.95        0.95        0.09716            300          false  
+    {'S6_highSOC'}    {'D: SMC + MPC (proposed)'}     0.0009882     -0.0015138    0.0033007     0.24337    0.90359      0.88944       0.93     0.88944       0.052276            300          false  
+    {'S7_long'   }    {'A: EO-FOPI (paper)'     }     0.0020186     -0.0023635     0.052749      42.308    0.79768      0.49342    0.69209     0.69209        0.44757              0          false  
+    {'S7_long'   }    {'O: OSTIT2F-FOPI (paper)'}      0.002023     -0.0023581     0.052749      42.309    0.79768      0.49342    0.69209     0.69209        0.44757              0          false  
+    {'S7_long'   }    {'D: SMC + MPC (proposed)'}     0.0011173     -0.0013183     0.038705      30.875    0.79768      0.46912    0.52262     0.49632        0.41279              0          false  
+
+
+Parameter sensitivity, Scenario IV, SMC + MPC (IAE):
+  H     -20%: 0.00230   nominal: 0.00230   +20%: 0.00230
+  D     -20%: 0.00230   nominal: 0.00230   +20%: 0.00230
+  Tg    -20%: 0.00230   nominal: 0.00230   +20%: 0.00230
+  Tt    -20%: 0.00230   nominal: 0.00230   +20%: 0.00230
+  Twt   -20%: 0.00236   nominal: 0.00230   +20%: 0.00226
+  Tpv   -20%: 0.00233   nominal: 0.00230   +20%: 0.00228
+  R     -20%: 0.00230   nominal: 0.00230   +20%: 0.00230
+  H x 0.5: IAE 0.00230, US -0.00099
+
+Measurement lag, Scenario IV (IAE, limit cycle, zeta of linear equivalent):
+  Tm =  0 ms | EO-FOPI  0.00317 (LC 0, zeta 1.000) | OSTIT2F-FOPI  0.00317 (LC 0) | SMC+MPC  0.00230 (LC 0, zeta 1.000)
+  Tm = 10 ms | EO-FOPI  0.00317 (LC 0, zeta 0.263) | OSTIT2F-FOPI  0.00317 (LC 0) | SMC+MPC  0.00230 (LC 0, zeta 0.200)
+  Tm = 20 ms | EO-FOPI  0.00319 (LC 0, zeta 0.176) | OSTIT2F-FOPI  0.00319 (LC 0) | SMC+MPC  0.00234 (LC 0, zeta 0.139)
+  Tm = 50 ms | EO-FOPI  0.00372 (LC 0, zeta 0.095) | OSTIT2F-FOPI  0.00376 (LC 0) | SMC+MPC  0.00270 (LC 0, zeta 0.083)
+
+ESS time constant, Scenario IV, SMC + MPC (IAE, limit cycle):
+  Tinv = 10.0 s (dt = 2.0e-04 s) | IAE 0.00230, US -0.00099, LC 0
+  Tinv =  1.0 s (dt = 3.3e-05 s) | IAE 0.00045, US -0.00010, LC 0
+  Tinv =  0.2 s (dt = 6.6e-06 s) | IAE 0.00044, US -0.00004, LC 0
+######## run_validation_smc_mpc done in 3.8 min ########
+
+
+######## compare_paper_smc_mpc ########
+Like-for-like comparison with the base paper (dt = 0.2 ms)
+    Scenario        Source               Controller               OS            US            IAE         ITAE      OS_pct_vs_EO    US_pct_vs_EO    IAE_pct_vs_EO
+    ________    ______________    ________________________    __________    ___________    _________    ________    ____________    ____________    _____________
+
+    {'I'  }     {'Paper'     }    {'EO-FOPI'             }         0.001       -0.00185      0.00722         NaN             0               0                0  
+    {'I'  }     {'Paper'     }    {'OSTIT2F-FOPI'        }       0.00077       -0.00133      0.00574         NaN           -23         -28.108          -20.499  
+    {'I'  }     {'This model'}    {'EO-FOPI'             }     0.0011712     -0.0019737    0.0066034     0.25493             0               0                0  
+    {'I'  }     {'This model'}    {'OSTIT2F-FOPI'        }     0.0011731     -0.0019716    0.0066025     0.25493       0.16446        -0.10584        -0.012892  
+    {'I'  }     {'This model'}    {'SMC + MPC (proposed)'}    0.00064703     -0.0010934    0.0048287     0.18561       -44.753         -44.601          -26.876  
+    {'II' }     {'Paper'     }    {'EO-FOPI'             }       0.00069       -0.00154       0.0027         NaN             0               0                0  
+    {'II' }     {'Paper'     }    {'OSTIT2F-FOPI'        }        0.0005       -0.00111      0.00213         NaN       -27.536         -27.922          -21.111  
+    {'II' }     {'This model'}    {'EO-FOPI'             }    0.00089106     -0.0017752    0.0025124    0.041268             0               0                0  
+    {'II' }     {'This model'}    {'OSTIT2F-FOPI'        }     0.0008908     -0.0017699    0.0025119    0.041263     -0.029543        -0.30032        -0.018486  
+    {'II' }     {'This model'}    {'SMC + MPC (proposed)'}    0.00049278    -0.00098616    0.0019104    0.032531       -44.697         -44.448           -23.96  
+    {'III'}     {'Paper'     }    {'EO-FOPI'             }       0.00043       -0.00239      0.00285         NaN             0               0                0  
+    {'III'}     {'Paper'     }    {'OSTIT2F-FOPI'        }       0.00031       -0.00173      0.00225         NaN       -27.907         -27.615          -21.053  
+    {'III'}     {'This model'}    {'EO-FOPI'             }    0.00028234     -0.0026561    0.0025201    0.042873             0               0                0  
+    {'III'}     {'This model'}    {'OSTIT2F-FOPI'        }    0.00028202     -0.0026524    0.0025184    0.042869      -0.11171        -0.13981        -0.067965  
+    {'III'}     {'This model'}    {'SMC + MPC (proposed)'}    0.00025549     -0.0015042    0.0018182    0.030847       -9.5102         -43.366          -27.851  
+    {'IV' }     {'Paper'     }    {'EO-FOPI'             }       0.00076       -0.00162      0.00352         NaN             0               0                0  
+    {'IV' }     {'Paper'     }    {'OSTIT2F-FOPI'        }       0.00055       -0.00116       0.0028         NaN       -27.632         -28.395          -20.455  
+    {'IV' }     {'This model'}    {'EO-FOPI'             }    0.00089215     -0.0017793     0.003166     0.13276             0               0                0  
+    {'IV' }     {'This model'}    {'OSTIT2F-FOPI'        }     0.0008919     -0.0017769    0.0031654     0.13276     -0.028389        -0.13676        -0.019925  
+    {'IV' }     {'This model'}    {'SMC + MPC (proposed)'}     0.0004931    -0.00098583    0.0023014    0.096075        -44.73         -44.595           -27.31  
+
+######## compare_paper_smc_mpc done in 0.7 min ########
+
+
+######## stability_frozen_smc_mpc ########
+Worst case over kh in [0.010, 1.500] (alpha = 1): max Re(eig) and min damping ratio
+ Tm (ms) |  SMC in BL    zeta | SMC out BL    zeta |   EO paper    zeta
+       0 |   -0.01005   0.542 |   -0.01005   0.542 |   -0.00173   0.542
+      10 |   -0.01005   0.200 |   -0.01005   0.210 |   -0.00173   0.263
+      20 |   -0.01005   0.139 |   -0.01005   0.146 |   -0.00173   0.176
+      50 |   -0.01005   0.083 |   -0.01005   0.087 |   -0.00173   0.095
+######## stability_frozen_smc_mpc done in 0.0 min ########
+
+All done. Results in C:\Users\aryan\Downloads\matlab project\smc_mpc_variant\results_20261128_1909_vs_paper
